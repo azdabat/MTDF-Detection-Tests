@@ -16,6 +16,12 @@
 //                  iff(LongEncoded == 1, 1, 0) for explicit type-safe evaluation.
 // [FIX-4] LOW    — substring(Cmd, 0, 240) not length-safe on short strings.
 //                  Wrapped with min(strlen(Cmd), 240) guard.
+// [FIX-5] HIGH   — -EncodedCommand is decoded (UTF-16LE base64) and the minimum truth (external URL +
+//                  download intent) is evaluated on the command line AND the decoded text. The truth
+//                  itself is unchanged: an encoded cradle to a PUBLIC host always met it, the rule just
+//                  could not read inside -enc. Internal / RFC1918 destinations stay out of scope here
+//                  (Empire's lab C2 is 10.10.10.5): they belong to a separate, lower-severity sensor.
+//                  Output carries DecodedCommand.
 // ============================================================================
 
 let lookback       = 7d;
@@ -42,22 +48,25 @@ DeviceProcessEvents
 | where FileName in~ (ShellProcs)
 | extend Cmd    = tolower(tostring(ProcessCommandLine)),
          Parent = tolower(tostring(InitiatingProcessFileName))
-| where not(Cmd has_any (AllowStrings))
-| where not(Cmd matches regex @"(?i)://(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.|.*\.corp\.|.*\.local|.*\.internal)")
+| extend EncBlob = extract(@"(?i)\s-e(?:c|n|nc|nco|ncod|ncode|ncoded|ncodedc|ncodedco|ncodedcom|ncodedcomm|ncodedcomma|ncodedcomman|ncodedcommand)?\s+([A-Za-z0-9+/=]{8,})", 1, tostring(ProcessCommandLine))
+| extend DecodedCommand = iff(isnotempty(EncBlob), replace_regex(tostring(base64_decode_tostring(EncBlob)), @"\x00", ""), "")
+| extend Inspect = strcat(Cmd, " ", tolower(DecodedCommand))                    // [FIX-5]
+| where not(Inspect has_any (AllowStrings))
+| where not(Inspect matches regex @"(?i)://(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.|.*\.corp\.|.*\.local|.*\.internal)")
 | extend
-    HasExternalUrl   = Cmd matches regex @"(?i)http[s]?://",
-    HasIngressIntent = Cmd has_any ("invoke-webrequest"," iwr","invoke-restmethod"," irm",
+    HasExternalUrl   = Inspect matches regex @"(?i)http[s]?://",
+    HasIngressIntent = Inspect has_any ("invoke-webrequest"," iwr","invoke-restmethod"," irm",
                                     "downloadstring","downloadfile","new-object net.webclient",
                                     "system.net.webclient"),
-    HasExecIntent    = Cmd has_any ("iex","invoke-expression","-enc","frombase64string"),
+    HasExecIntent    = Inspect has_any ("iex","invoke-expression","-enc","frombase64string"),
     BadParent        = Parent in~ (SuspiciousParents),
-    TargetsWritable  = Cmd has_any (WritablePathHints),
-    TargetsSuspExt   = Cmd has_any (SuspTargetExts),
+    TargetsWritable  = Inspect has_any (WritablePathHints),
+    TargetsSuspExt   = Inspect has_any (SuspTargetExts),
     LongEncoded      = iff(Cmd matches regex @"(?i)\s-enc(odedcommand)?\s+[A-Za-z0-9+/=]{400,}", 1, 0)
 | where HasExternalUrl and HasIngressIntent
 | project Timestamp, DeviceId, ReportId, DeviceName, AccountName,   // [DEPLOY] ReportId carried
           FileName, ProcessId, InitiatingProcessId,
-          Parent, Cmd,
+          Parent, Cmd, DecodedCommand,
           HasExecIntent, BadParent, TargetsWritable, TargetsSuspExt, LongEncoded;
 
 // -----------------------------------------------------------------------
