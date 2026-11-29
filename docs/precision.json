@@ -1,5 +1,5 @@
 {
- "run_utc": "2026-11-24 11:06 UTC",
+ "run_utc": "2026-11-29 10:38 UTC",
  "engine": "Kustainer (Azure Data Explorer emulator)",
  "captures": {
   "cmd_bitsadmin_download_psh_script": {
@@ -965,7 +965,7 @@
    "rows": 1,
    "sample": [
     {
-     "what": "['ntdsutil  \"ac i ntds\" \"ifm\" \"create full c:\\\\windows\\\\temp\\\\ntds_t1003\" q q', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\Active Directory\\\\ntds.dit', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\registry\\\\SYSTEM', 'F",
+     "what": "['FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\Active Directory\\\\ntds.dit', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\registry\\\\SYSTEM', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\registry\\\\SECURITY', 'ntdsutil  \"ac ",
      "why": "CRITICAL: ntdsutil.exe used to Create Full Media (IFM). Active Directory DB extracted. Trigger AD Compromise Plan.",
      "score": "170"
     }
