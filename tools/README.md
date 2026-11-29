@@ -75,24 +75,24 @@ These are pattern checks, not a full KQL parser. They don't track which columns 
 
 | ID | Severity | What it catches | Auto-fix |
 |---|---|---|---|
-| E01 | ERROR | `hklm\…` registry anchor compared with `RegistryKey`. Defender writes `HKEY_LOCAL_MACHINE\…`, so it never matches | ✅ when the hive starts the string |
-| E02 | ERROR | `base64_decode_string()`, which does not exist | ✅ `base64_decode_tostring()` |
-| E03 | ERROR | `min(a, b)` / `max(a, b)`, aggregations used as scalars | ✅ `min_of()` / `max_of()` |
-| E04 | ERROR | `case()` without a final default value | ❌ needs a chosen default |
-| E05 | ERROR | Column that doesn't exist in Defender (`InitiatingProcessSigner`, or Sysmon names such as `TargetObject` and `Image`) | ❌ needs the native column or a join |
-| E06 | ERROR | Stray `;` that ends the query before a `\|` | ✅ |
-| W01 | WARN | Prevalence baseline overlaps the detection window | ❌ |
-| W02 | WARN | Rarity not guarded against an empty SHA256 | ❌ |
-| W03 | WARN | `where` straight after a `leftouter` join | ❌ |
-| W04 | WARN | Several `any()` pass-throughs in one `summarize` | ❌ |
-| W05 | WARN | Penalty scoring with no floor at 0 | ❌ |
-| W06 | WARN | Writer join on `DeviceId, InitiatingProcessId` that fans out | ❌ |
-| W07 | WARN | DLL names matched against a process `FileName` | ❌ |
-| W08 | WARN | Bin-based correlation that misses events across a bin edge | ❌ |
-| W09 | WARN | `AccountName` on `DeviceRegistryEvents` | ❌ |
-| W10 | WARN | `column_ifexists()` on a column Defender never has | ❌ |
-| P01 | PORT | `toint(<condition>)`, which breaks arithmetic in the emulator | ✅ `iff(<condition>, 1, 0)` |
-| P02 | PORT | Column used in the `extend` that defines it, which the emulator can't resolve | ✅ `extend` split |
+| E01 | ERROR | `hklm\…` registry anchor compared with `RegistryKey`. Defender writes `HKEY_LOCAL_MACHINE\…`, so it never matches | Yes: when the hive starts the string |
+| E02 | ERROR | `base64_decode_string()`, which does not exist | Yes: `base64_decode_tostring()` |
+| E03 | ERROR | `min(a, b)` / `max(a, b)`, aggregations used as scalars | Yes: `min_of()` / `max_of()` |
+| E04 | ERROR | `case()` without a final default value | No: needs a chosen default |
+| E05 | ERROR | Column that doesn't exist in Defender (`InitiatingProcessSigner`, or Sysmon names such as `TargetObject` and `Image`) | No: needs the native column or a join |
+| E06 | ERROR | Stray `;` that ends the query before a `\|` | Yes: |
+| W01 | WARN | Prevalence baseline overlaps the detection window | No |
+| W02 | WARN | Rarity not guarded against an empty SHA256 | No |
+| W03 | WARN | `where` straight after a `leftouter` join | No |
+| W04 | WARN | Several `any()` pass-throughs in one `summarize` | No |
+| W05 | WARN | Penalty scoring with no floor at 0 | No |
+| W06 | WARN | Writer join on `DeviceId, InitiatingProcessId` that fans out | No |
+| W07 | WARN | DLL names matched against a process `FileName` | No |
+| W08 | WARN | Bin-based correlation that misses events across a bin edge | No |
+| W09 | WARN | `AccountName` on `DeviceRegistryEvents` | No |
+| W10 | WARN | `column_ifexists()` on a column Defender never has | No |
+| P01 | PORT | `toint(<condition>)`, which breaks arithmetic in the emulator | Yes: `iff(<condition>, 1, 0)` |
+| P02 | PORT | Column used in the `extend` that defines it, which the emulator can't resolve | Yes: `extend` split |
 
 - **ERROR:** the rule breaks, or part of it silently never matches, in Defender / Sentinel.
 - **WARN:** a known bug class; it may be intentional.
