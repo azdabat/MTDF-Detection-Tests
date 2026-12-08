@@ -69,7 +69,15 @@ def ingest_table(cluster, db, table, rows, fresh):
     done = 0
     for i in range(0, len(rows), CHUNK):
         chunk = rows[i:i + CHUNK]
-        csl = f".append {table} <|\n{tk.datatable_expr(table, chunk, tk.MDE_SCHEMA)}\n| {shape}"
+        # Append only rows the table does not already hold (whole-row match), so a re-run
+        # or a table that already has some of this telemetry never duplicates or skips rows.
+        times = sorted(str(r["Timestamp"]) for r in chunk if r.get("Timestamp"))
+        window = (f"| where Timestamp between (datetime({times[0]}) .. datetime({times[-1]}))"
+                  if times else "")
+        csl = (f".append {table} <|\n{tk.datatable_expr(table, chunk, tk.MDE_SCHEMA)}\n| {shape}\n"
+               f"| extend _h = hash_sha256(tostring(pack_all()))\n"
+               f"| join kind=leftanti ({table} {window} | extend _h = hash_sha256(tostring(pack_all()))"
+               f" | project _h) on _h\n| project-away _h")
         ok, err = mgmt(cluster, db, csl)
         if not ok:
             return done, err
@@ -103,17 +111,17 @@ def load_all(args):
     print(f"{len(dirs)} fixture folders -> {sum(map(len, tables.values()))} unique rows")
     grand, failed = 0, 0
     for table in sorted(tables):
-        present = 0 if args.fresh else already_loaded(args.cluster, args.db, table, tables[table])
-        if present:
-            print(f"  {table:<26} already loaded ({present} rows in that time range) - skipped")
-            continue
+        before = 0 if args.fresh else already_loaded(args.cluster, args.db, table, tables[table])
         n, err = ingest_table(args.cluster, args.db, table, tables[table], args.fresh)
+        if not err:
+            after = already_loaded(args.cluster, args.db, table, tables[table])
+            n = max(after - before, 0)
         grand += n
         if err:
             failed += 1
             print(f"  {table:<26} FAILED: {err[:300]}")
         else:
-            print(f"  {table:<26} {n} rows -> {args.db}")
+            print(f"  {table:<26} {n} new rows -> {args.db} ({len(tables[table]) - n} already present)")
     print(f"\ningested {grand} rows into {args.db}")
     return 1 if failed else 0
 
