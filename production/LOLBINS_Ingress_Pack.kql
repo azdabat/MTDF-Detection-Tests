@@ -1,52 +1,125 @@
 // ============================================================================
-// COMPOSITE HUNT (L2 / Core+): Ingress Tool Transfer — Native LOLBins (High-Fidelity)
-// STATUS: PRODUCTION HARDENED (Tenant tuning required)
+// COMPOSITE PACK (L2 / Core+): Ingress Tool Transfer - Native LOLBins (tool-aware)
+// STATUS: experimental (rewritten Dec 2026 - see the tests in this folder)
 // AUTHOR: Ala Dabat
-// TEST PACK: NOT COMPOSITED.
+//
 // WHY (Framework):
-//   Minimum Truth  : Native transfer utility executed with external transfer intent (URL/external IP/transfer flags)
-//   Reinforcement  : Suspicious parent OR writable-path targeting
-//   Noise Control  : Suppress known maintenance/deployment patterns; suppress RFC1918/internal domains
+//   Minimum Truth  : a native transfer utility - identified by its ORIGINAL file name, so a
+//                    renamed copy still counts - runs its own download verb against a remote
+//                    destination (certutil -urlcache/-verifyctl, bitsadmin /transfer|/addfile,
+//                    curl -o/-O, wget, tftp GET, ftp -s:).
+//   Reinforcement  : Office/script parent, writable target folder, executable/script payload,
+//                    raw public IP destination, renamed binary.
+//   Noise Control  : per-tool base weight (how often that verb is used legitimately), soft
+//                    penalties for management-agent parents and internal destinations.
+//                    Nothing is suppressed on command-line text, which the attacker controls.
+//
+// WHY ONE RULE, NOT SIX:
+//   One intent (pull a payload with a built-in tool) and one triage path. The tool-specific
+//   part - the download verb, how rare legitimate use is - lives in the per-tool anchor and
+//   weight, so certutil -urlcache (almost never legitimate) and curl (an everyday developer
+//   tool) are not scored alike. If curl proves too noisy in a tenant, split it out.
+//
+// CHANGES FROM THE PREVIOUS VERSION (see git history):
+//   1. Text exclusions removed ("ccmcache", "-dump", ".local" anywhere in the command line):
+//      an attacker could add those strings to a URL to suppress the alert.
+//   2. Internal destinations are down-scored, not dropped: pulling tools from a compromised
+//      internal server is lateral tool transfer (T1570).
+//   3. Matching on ProcessVersionInfoOriginalFileName catches renamed copies (T1036.003).
+//   4. Scoring: the old minimum score was 75 (HIGH), so MEDIUM was unreachable and every
+//      developer curl with a URL raised HIGH. Weights now depend on the tool.
 //
 // ATTACK CHAIN:
-//   Initial access / foothold → payload ingress via certutil/bits/curl/wget/ftp/tftp → stage → execute
+//   foothold -> payload ingress via certutil/bitsadmin/curl/wget/tftp/ftp -> stage -> execute
 //
-// MITRE:
-//   TA0011 Command and Control (Ingress Tool Transfer), TA0005 Defense Evasion
+// MITRE: T1105 Ingress Tool Transfer (TA0011) | T1036.003 Rename System Utilities | T1570
 // ============================================================================
-let lookback = 7d;
-let Threshold = 60;
+let lookback  = 7d;
+let Threshold = 65;      // MEDIUM 65-74, HIGH 75-94, CRITICAL 95+
 
-let TransferLOLBins = dynamic(["certutil.exe","bitsadmin.exe","curl.exe","wget.exe","ftp.exe","tftp.exe"]);
-let SuspiciousParents = dynamic(["winword.exe","excel.exe","outlook.exe","wscript.exe","cscript.exe","mshta.exe"]);
-let SuspiciousDirs    = dynamic(["\\Users\\Public","\\Windows\\Temp","\\Temp","\\Downloads","\\AppData\\Local\\Temp"]);
+// Tenant tuning: management agents that legitimately launch transfer tools, and internal domains.
+let ManagementParents = dynamic(["ccmexec.exe", "ccmsetup.exe", "intunemanagementextension.exe",
+                                 "amazonssmagent.exe", "ssm-agent-worker.exe", "taniumclient.exe"]);
+let SuspiciousParents = dynamic(["winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe", "onenote.exe",
+                                 "wscript.exe", "cscript.exe", "mshta.exe", "rundll32.exe", "regsvr32.exe"]);
+let WritableDirRx  = @"(\\users\\public|\\windows\\temp|\\appdata\\local\\temp|\\downloads|\\programdata|%temp%|%appdata%|%public%|%programdata%)";
+let InternalDomainRx  = @"(^|\.)(local|internal|corp|lan)$";
+let PayloadExtRx      = @"\.(exe|dll|scr|ps1|bat|cmd|vbs|js|hta|msi)\b";
+let ToolWeight = datatable(Tool:string, Weight:int)[
+    "certutil.exe",  20,   // -urlcache/-verifyctl downloads are almost never legitimate
+    "tftp.exe",      20,   // rarely installed, never a normal download path
+    "bitsadmin.exe", 15,   // deprecated CLI; legitimate jobs come from management agents
+    "ftp.exe",       15,
+    "wget.exe",      10,   // not a Windows binary: a third-party install
+    "curl.exe",       0    // everyday developer/DevOps tool: needs reinforcement to alert
+];
 
+// Phase 1 - minimum truth: the tool, identified by original name, running its download verb.
 DeviceProcessEvents
 | where Timestamp >= ago(lookback)
-| where FileName in~ (TransferLOLBins)
-| where not(ProcessCommandLine has_any ("ccmcache","windows/system32/mpcmdrun.exe","AmazonSSMAgent","AzureADConnect"))
-| where not(ProcessCommandLine matches regex @"(?i)://(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.|.*\.corp\.|.*\.local|.*\.internal)")
-| where not(FileName =~ "certutil.exe" and ProcessCommandLine has_any ("-verify", "-dump", "-error"))
-| extend Cmd = tostring(ProcessCommandLine)
-| extend
-    HasNet = Cmd matches regex @"(?i)(http[s]?://|ftp://|\d{1,3}(\.\d{1,3}){3})",
-    HasIngressFlags = Cmd has_any ("-urlcache","-split","/transfer","/addfile","--remote-name","--output","-o ","-O "),
-    BadParent = tostring(InitiatingProcessFileName) in~ (SuspiciousParents),
-    BadDir = Cmd has_any (SuspiciousDirs)
-| where HasNet or HasIngressFlags   // Minimum Truth (intent / external transfer)
-| extend RiskScore =
-      60
-    + iif(HasNet, 15, 0)
-    + iif(HasIngressFlags, 15, 0)
-    + iif(BadParent, 25, 0)
-    + iif(BadDir, 10, 0)
+| extend Tool = tolower(iff(isnotempty(ProcessVersionInfoOriginalFileName),
+                            ProcessVersionInfoOriginalFileName, FileName))
+| where Tool in ("certutil.exe", "bitsadmin.exe", "curl.exe", "wget.exe", "ftp.exe", "tftp.exe")
+| extend Cmd = tolower(tostring(ProcessCommandLine))
+| extend Args = replace_regex(Cmd, @"^\s*(""[^""]*""|\S+)", "")   // arguments only: the tool's own name is not a payload
+| extend Url    = extract(@"((?:https?|ftp)://[^\s""']+)", 1, Cmd),
+         RawIP  = extract(@"\b(\d{1,3}(?:\.\d{1,3}){3})\b", 1, Cmd)
+| extend UrlHost = tostring(parse_url(Url).Host)
+| extend Destination = iff(isnotempty(UrlHost), UrlHost, RawIP)
+| extend HasRemote = iff(isnotempty(Destination), 1, 0)
+| extend DownloadVerb = case(
+      Tool == "certutil.exe",  iff(Cmd matches regex @"[-/](urlcache|verifyctl)\b" and HasRemote == 1, 1, 0),
+      Tool == "bitsadmin.exe", iff(Cmd matches regex @"[-/](transfer|addfile)\b" and HasRemote == 1, 1, 0),
+      Tool == "curl.exe",      iff(Cmd matches regex @"(\s-[a-z]*o\b|\s--output\b|\s--remote-name\b)"
+                                   and isnotempty(Url), 1, 0),
+      Tool == "wget.exe",      iff(isnotempty(Url), 1, 0),
+      Tool == "tftp.exe",      iff(Cmd matches regex @"\bget\b" and HasRemote == 1, 1, 0),
+      Tool == "ftp.exe",       iff(Cmd has "-s:" or HasRemote == 1, 1, 0),
+      0)
+| where DownloadVerb == 1   // Minimum Truth
+// Phase 2 - reinforcement and noise context (flags as iff(...,1,0), one extend per layer).
+| extend Parent = tolower(tostring(InitiatingProcessFileName))
+| extend DestIsIP     = iff(Destination matches regex @"^\d{1,3}(\.\d{1,3}){3}$", 1, 0)
+| extend IsInternal   = iff(isnotempty(Destination) and (
+                              (DestIsIP == 1 and ipv4_is_private(Destination))
+                              or (DestIsIP == 0 and Destination matches regex InternalDomainRx)
+                              or (DestIsIP == 0 and Destination !contains ".")), 1, 0),
+         IsRenamed    = iff(isnotempty(ProcessVersionInfoOriginalFileName)
+                            and tolower(FileName) != Tool, 1, 0),
+         BadParent    = iff(Parent in (SuspiciousParents), 1, 0),
+         MgmtParent   = iff(Parent in (ManagementParents), 1, 0),
+         WritableDest = iff(Args matches regex WritableDirRx, 1, 0),
+         PayloadExt   = iff(Args matches regex PayloadExtRx, 1, 0)
+| extend PublicIP     = iff(DestIsIP == 1 and IsInternal == 0, 1, 0)
+| lookup kind=leftouter ToolWeight on Tool
+// Phase 3 - scoring: base 55 + tool weight + reinforcement - context penalties.
+| extend RawScore = 55 + coalesce(Weight, 0)
+                  + iff(IsRenamed == 1,    30, 0)
+                  + iff(BadParent == 1,    25, 0)
+                  + iff(PayloadExt == 1,   15, 0)
+                  + iff(PublicIP == 1,     15, 0)
+                  + iff(WritableDest == 1, 10, 0)
+                  - iff(MgmtParent == 1,   30, 0)
+                  - iff(IsInternal == 1,   20, 0)
+| extend RiskScore = iif(RawScore < 0, 0, RawScore)
 | where RiskScore >= Threshold
 | extend Severity = case(RiskScore >= 95, "CRITICAL", RiskScore >= 75, "HIGH", "MEDIUM")
+// Phase 4 - Hunter Directive.
+| extend Reasons = strcat_array(array_concat(
+      iff(IsRenamed == 1,    dynamic(["renamed binary"]), dynamic([])),
+      iff(BadParent == 1,    dynamic(["Office/script parent"]), dynamic([])),
+      iff(PayloadExt == 1,   dynamic(["executable/script payload"]), dynamic([])),
+      iff(PublicIP == 1,     dynamic(["raw public IP"]), dynamic([])),
+      iff(WritableDest == 1, dynamic(["writable target folder"]), dynamic([])),
+      iff(IsInternal == 1,   dynamic(["internal source - check for lateral tool transfer"]), dynamic([])),
+      iff(MgmtParent == 1,   dynamic(["management-agent parent"]), dynamic([]))), ", ")
 | extend Hunter_Directive = strcat(
-    "ACTION: ", Severity, " ingress via native transfer utility | ",
-    "CONTEXT: External transfer intent (HasNet=", tostring(HasNet), ", Flags=", tostring(HasIngressFlags), ") | ",
-    "PIVOT: confirm destination URL/IP, identify written file (Temp/Public/Downloads), check immediate child execution, and scope same cmdline across estate."
-)
+    Severity, ": ", Tool, " downloaded from ", Destination,
+    iff(isnotempty(Reasons), strcat(" (", Reasons, ")"), ""), ". ",
+    "PIVOT: find the written file (DeviceFileEvents, same process), check whether it executed within ",
+    "minutes, check the destination's reputation and first-seen date, and scope the same command line ",
+    "and destination across the estate.")
 // [DEPLOY] Timestamp, DeviceId and ReportId in the output: required to deploy as a Defender custom detection.
-| project Timestamp, DeviceId, ReportId, DeviceName, AccountName, FileName, RiskScore, Severity, Hunter_Directive, ProcessCommandLine, InitiatingProcessFileName
+| project Timestamp, DeviceId, ReportId, DeviceName, AccountName, FileName, Tool, Destination,
+          RiskScore, Severity, Hunter_Directive, ProcessCommandLine, InitiatingProcessFileName
 | order by RiskScore desc, Timestamp desc

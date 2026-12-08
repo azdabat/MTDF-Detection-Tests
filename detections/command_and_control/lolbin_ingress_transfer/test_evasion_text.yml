@@ -1,0 +1,14 @@
+# Hand-built (synthetic) case - not recorded telemetry. Modelled on real command-line forms.
+name: LOLBin ingress - exclusion-evasion strings in the URL (MTDF synthetic)
+rule: LOLBINS_Ingress_Pack.kql
+fixture: fixtures_evasion_text
+technique: T1105
+source: MTDF synthetic - evasion text
+catches: downloads carrying 'ccmcache', '.local' and '-dump' in the URL - the previous version suppressed all three
+maturity: experimental
+expect:
+  row_count: 3
+  not_contains:
+  - Severity:
+    - MEDIUM
+    - HIGH

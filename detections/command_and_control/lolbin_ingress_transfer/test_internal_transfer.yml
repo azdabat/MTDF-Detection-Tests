@@ -1,0 +1,13 @@
+# Hand-built (synthetic) case - not recorded telemetry. Modelled on real command-line forms.
+name: LOLBin ingress - tool pulled from an internal server (MTDF synthetic)
+rule: LOLBINS_Ingress_Pack.kql
+fixture: fixtures_internal_transfer
+technique: T1105, T1570
+source: MTDF synthetic - internal transfer
+catches: certutil pulling an executable from a private IP - lateral tool transfer (T1570), down-scored not dropped
+maturity: experimental
+expect:
+  row_count: 1
+  contains:
+  - Destination: 10.20.5.14
+    Severity: HIGH

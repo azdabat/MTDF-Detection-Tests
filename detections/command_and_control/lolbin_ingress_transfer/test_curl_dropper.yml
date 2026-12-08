@@ -1,0 +1,15 @@
+# Hand-built (synthetic) case - not recorded telemetry. Modelled on real command-line forms.
+name: LOLBin ingress - curl drops a payload from a raw IP and from Word (MTDF synthetic)
+rule: LOLBINS_Ingress_Pack.kql
+fixture: fixtures_curl_dropper
+technique: T1105
+source: MTDF synthetic - curl dropper
+catches: curl -o writing an executable from a raw public IP; curl launched by winword.exe
+maturity: experimental
+expect:
+  row_count: 2
+  contains:
+  - Destination: 203.0.113.7
+    Severity: CRITICAL
+  - InitiatingProcessFileName: winword.exe
+    Severity: CRITICAL

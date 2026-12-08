@@ -1,0 +1,13 @@
+# Hand-built (synthetic) case - not recorded telemetry. Modelled on real command-line forms.
+name: LOLBin ingress - certutil -urlcache pulls an executable (MTDF synthetic)
+rule: LOLBINS_Ingress_Pack.kql
+fixture: fixtures_certutil_urlcache
+technique: T1105
+source: MTDF synthetic - certutil urlcache
+catches: certutil -urlcache downloading an executable into a public folder
+maturity: experimental
+expect:
+  row_count: 1
+  contains:
+  - Tool: certutil.exe
+    Severity: CRITICAL

@@ -1,10 +1,16 @@
 # Detection metadata - source of truth for the generated README in this folder.
-title: Ingress Tool Transfer - LOLBin Pack (Composite L2)
+title: Ingress Tool Transfer - LOLBin Pack, tool-aware (Composite L2)
 author: Ala Dabat
 techniques:
 - T1105
-minimum_truth: Native transfer utility executed with external transfer intent (URL / external IP / transfer flags).
-reinforcement: Suspicious parent OR writable-path targeting.
+- T1036.003
+- T1570
+minimum_truth: A native transfer utility - identified by its original file name, so renamed copies count -
+  runs its own download verb against a remote destination (certutil -urlcache/-verifyctl, bitsadmin
+  /transfer|/addfile, curl -o/-O, wget, tftp GET, ftp -s:).
+reinforcement: Per-tool weight for how rarely the verb is legitimate, plus Office/script parent, writable
+  target, executable/script payload, raw public IP, renamed binary. Management-agent parents and internal
+  destinations are down-scored, never excluded; nothing is suppressed on attacker-controlled command-line text.
 data_sources:
 - DeviceProcessEvents
 platforms:

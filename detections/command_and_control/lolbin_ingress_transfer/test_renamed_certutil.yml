@@ -1,0 +1,14 @@
+# Hand-built (synthetic) case - not recorded telemetry. Modelled on real command-line forms.
+name: LOLBin ingress - renamed certutil copy (MTDF synthetic)
+rule: LOLBINS_Ingress_Pack.kql
+fixture: fixtures_renamed_certutil
+technique: T1105, T1036.003
+source: MTDF synthetic - renamed certutil
+catches: certutil copied to another name and run from a public folder - matched on its original file name
+maturity: experimental
+expect:
+  row_count: 1
+  contains:
+  - FileName: svcupdate.exe
+    Tool: certutil.exe
+    Severity: CRITICAL

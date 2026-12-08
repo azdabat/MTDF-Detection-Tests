@@ -1,0 +1,114 @@
+id: b0bf6273-0ade-50ea-bd8f-7a21052c9f63
+name: MTDF - PowerShell Download Cradle / Stager - Intent-Gated (Composite L2)
+description: 'PowerShell performs web download intent (iwr / irm / WebClient / DownloadString) with an external URL.
+
+
+  Reinforcement: Obfuscation / execution (IEX, -enc, base64), suspicious parent, writable-path targeting.
+
+
+  Minimum Truth Detection Framework (MTDF) by Ala Dabat. Tested against recorded adversary telemetry: https://github.com/azdabat/MTDF-Detection-Tests'
+severity: High
+requiredDataConnectors:
+- connectorId: MicrosoftThreatProtection
+  dataTypes:
+  - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 2h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+- Execution
+relevantTechniques:
+- T1059.001
+- T1105
+query: |
+  // ============================================================================
+  // COMPOSITE HUNT (L2 / Core+): PowerShell Download Cradle / Stager (Intent-Gated)
+  // STATUS: PRODUCTION HARDENED (Tenant tuning required)
+  // AUTHOR: Ala Dabat
+  //
+  // WHY (Framework):
+  //   Minimum Truth  : PowerShell performs web download intent (iwr/irm/webclient/downloadstring) with external URL
+  //   Reinforcement  : Obfuscation / execution (IEX, Enc, base64) + suspicious parent + writable path targeting
+  //   Noise Control  : Suppress common deployment/agent patterns; suppress RFC1918/internal domains
+  //
+  // ATTACK CHAIN:
+  //   Initial access → PS cradle fetch → optional in-memory exec → stage/persist
+  //
+  // MITRE:
+  //   TA0002 Execution, TA0011 C2 (Ingress Tool Transfer), TA0005 Defense Evasion
+  //
+  // FIXES:
+  // [FIX-1] HIGH   — -EncodedCommand is decoded (UTF-16LE base64) and the minimum truth (external URL +
+  //                  download intent) is evaluated on the command line AND the decoded text. The truth
+  //                  itself is unchanged: an encoded cradle to a PUBLIC host always met it, the rule just
+  //                  could not read inside -enc. Internal / RFC1918 destinations stay out of scope here
+  //                  (Empire's lab C2 is 10.10.10.5): they belong to a separate, lower-severity sensor.
+  //                  Output carries DecodedCommand.
+  // ============================================================================
+  let lookback = 2h;   // SENTINEL: scheduled window (production rule uses 7d)
+  let Threshold = 60;
+
+  let ShellProcs = dynamic(["powershell.exe","pwsh.exe"]);
+  let SuspiciousParents = dynamic(["winword.exe","excel.exe","outlook.exe","wscript.exe","cscript.exe","mshta.exe"]);
+  let SuspiciousDirs    = dynamic(["\\Users\\Public","\\Windows\\Temp","\\Temp","\\Downloads","\\AppData\\Local\\Temp"]);
+
+  DeviceProcessEvents
+  | where Timestamp >= ago(lookback)
+  | where FileName in~ (ShellProcs)
+  | extend EncBlob = extract(@"(?i)\s-e(?:c|n|nc|nco|ncod|ncode|ncoded|ncodedc|ncodedco|ncodedcom|ncodedcomm|ncodedcomma|ncodedcomman|ncodedcommand)?\s+([A-Za-z0-9+/=]{8,})", 1, tostring(ProcessCommandLine))
+  | extend DecodedCommand = iff(isnotempty(EncBlob), replace_regex(tostring(base64_decode_tostring(EncBlob)), @"\x00", ""), "")
+  | extend Cmd = strcat(tolower(tostring(ProcessCommandLine)), " ", tolower(DecodedCommand))   // [FIX-1] command line + decoded text
+  | where not(Cmd has_any ("ccmcache","amazonssmagent","azureadconnect"))
+  | where not(Cmd matches regex @"(?i)://(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.|.*\.corp\.|.*\.local|.*\.internal)")
+  | extend
+      HasExternalUrl = Cmd matches regex @"(?i)http[s]?://",
+      HasIngressIntent = Cmd has_any ("invoke-webrequest","iwr","invoke-restmethod","irm","downloadstring","downloadfile","new-object net.webclient","system.net.webclient"),
+      HasScriptExec = Cmd has_any ("iex","invoke-expression","-enc","frombase64string"),
+      BadParent = tolower(tostring(InitiatingProcessFileName)) in~ (SuspiciousParents),
+      BadDir = Cmd has_any (tolower(SuspiciousDirs))
+  | where HasExternalUrl and HasIngressIntent   // Minimum Truth (intent + external URL)
+  | extend RiskScore =
+        45
+      + iif(HasScriptExec, 30, 0)
+      + iif(BadParent, 25, 0)
+      + iif(BadDir, 10, 0)
+  | where RiskScore >= Threshold
+  | extend Severity = case(RiskScore >= 90, "CRITICAL", RiskScore >= 75, "HIGH", "MEDIUM")
+  | extend Hunter_Directive = strcat(
+      "ACTION: ", Severity, " PowerShell download cradle/stager triage | ",
+      "CONTEXT: External URL + web request intent (ExecHints=", tostring(HasScriptExec), ", BadParent=", tostring(BadParent), ") | ",
+      "PIVOT: extract URL(s), inspect decoded content if -enc/base64, check child processes, file writes in Temp/Public, and scope same cmdline hash across estate."
+  )
+  // [DEPLOY] Timestamp, DeviceId and ReportId in the output: required to deploy as a Defender custom detection.
+  | project Timestamp, DeviceId, ReportId, DeviceName, AccountName, FileName, RiskScore, Severity, Hunter_Directive, ProcessCommandLine, DecodedCommand, InitiatingProcessFileName
+  | order by RiskScore desc, Timestamp desc
+  // SENTINEL: alert time and severity. Scheduled rules read TimeGenerated from the results;
+  // AlertSeverity maps the rule's own verdict to Sentinel's High / Medium / Low.
+  | extend TimeGenerated = Timestamp, AlertSeverity = case(Severity in~ ("CRITICAL", "HIGH"), "High", Severity =~ "MEDIUM", "Medium", "Low")
+entityMappings:
+- entityType: Host
+  fieldMappings:
+  - identifier: FullName
+    columnName: DeviceName
+- entityType: Account
+  fieldMappings:
+  - identifier: Name
+    columnName: AccountName
+customDetails:
+  RiskScore: RiskScore
+alertDetailsOverride:
+  alertDisplayNameFormat: MTDF - PowerShell Download Cradle / Stager - Intent-Gated (Composite L2) on {{DeviceName}}
+  alertDescriptionFormat: '{{Hunter_Directive}}'
+  alertSeverityColumnName: AlertSeverity
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+incidentConfiguration:
+  createIncident: true
+  groupingConfiguration:
+    enabled: true
+    reopenClosedIncident: false
+    lookbackDuration: 1d
+    matchingMethod: AllEntities
+version: 1.0.0
+kind: Scheduled

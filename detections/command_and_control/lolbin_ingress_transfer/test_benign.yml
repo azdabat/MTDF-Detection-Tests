@@ -1,0 +1,11 @@
+# Hand-built (synthetic) case - not recorded telemetry. Modelled on real command-line forms.
+name: 'LOLBin ingress - benign control: developer curl, SCCM bitsadmin, certutil admin verbs (MTDF synthetic)'
+rule: LOLBINS_Ingress_Pack.kql
+fixture: fixtures_benign
+technique: T1105
+source: MTDF synthetic - benign
+catches: No alert on a developer curl download, an SCCM BITS job, certutil -verify / -hashfile, or a curl health check
+maturity: experimental
+expect:
+  row_count: 0
+notes: Precision test. Hand-built rows modelled on common legitimate use.

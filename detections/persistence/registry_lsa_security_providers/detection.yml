@@ -15,3 +15,12 @@ platforms:
 - Microsoft Sentinel (MDE connector)
 production_lookback: 14d
 source_rule: Registry_Persistence_LSA_SecurityProviders
+# Sentinel deployment (tools/build_sentinel.py). The writer-prevalence baseline needs history,
+# and Sentinel sees at most 14 days: run daily over 14 days - detect on the last day,
+# baseline on the 13 days before it. Daily keeps the cost of the 14-day file baseline down.
+sentinel:
+  frequency: 1d
+  period: 14d
+  window: 1d
+  replace:
+    ago(30d): ago(14d)

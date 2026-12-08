@@ -8,3 +8,6 @@ catches: 'bitsadmin /transfer pulling a script from the internet'
 maturity: experimental
 expect:
   must_fire: true
+  contains:
+  - Tool: bitsadmin.exe
+    Severity: CRITICAL

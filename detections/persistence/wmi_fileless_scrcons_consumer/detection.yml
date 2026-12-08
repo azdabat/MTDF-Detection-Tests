@@ -15,3 +15,12 @@ platforms:
 - Microsoft Sentinel (MDE connector)
 production_lookback: 7d
 source_rule: WMI_Fileless_Consumer_Execution_Scrcons_Substrate
+# Sentinel deployment (tools/build_sentinel.py). The rarity baseline needs history, and Sentinel
+# sees at most 14 days: run hourly over 14 days - detect on the last 2 hours, baseline before it.
+# Hourly because scrcons.exe script-engine loads are rare and high-severity, and the filter is narrow.
+sentinel:
+  frequency: 1h
+  period: 14d
+  window: 2h
+  replace:
+    "let RarityLB   = 30d;": "let RarityLB   = 14d;"
