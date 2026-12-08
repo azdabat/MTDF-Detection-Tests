@@ -4,7 +4,7 @@
 
 The test suite proves each rule **fires** on the attack it claims. This matrix proves the other half: every rule runs, unchanged, against **every** recorded capture in the repository, and must stay silent on attacks it does not claim, unless the capture genuinely contains its behaviour. A rule that returned every event would fill this page with false positives.
 
-Last run: **2026-12-08 17:17 UTC** on Kustainer (Azure Data Explorer emulator). 12 detections × 19 captures = 228 runs.
+Last run: **2026-12-08 17:22 UTC** on Kustainer (Azure Data Explorer emulator). 12 detections × 19 captures = 228 runs.
 
 | Result | Count | Meaning |
 |---|---|---|

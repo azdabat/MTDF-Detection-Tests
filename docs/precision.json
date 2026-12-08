@@ -1,5 +1,5 @@
 {
- "run_utc": "2026-12-08 17:17 UTC",
+ "run_utc": "2026-12-08 17:22 UTC",
  "engine": "Kustainer (Azure Data Explorer emulator)",
  "captures": {
   "cmd_bitsadmin_download_psh_script": {
@@ -939,8 +939,8 @@
      "score": "110"
     },
     {
-     "what": "['Access by: rundll32.exe', 'c:\\\\users\\\\wardog\\\\appdata\\\\local\\\\temp\\\\lsass-comsvcs.dmp\\\\lsass-comsvcs.dmp']",
-     "why": "['ACTION: MEDIUM LSASS Credential Theft Alert on WORKSTATION5', 'CONTEXT: Techniques Observed: [\"Direct_Memory_Access\",\"LSASS_Dump_File\"]', 'EVIDENCE: [\"Access by: rundll32.exe\",\"c:\\\\\\\\users\\\\\\\\wardog\\\\\\\\appdata\\\\\\\\local",
+     "what": "['c:\\\\users\\\\wardog\\\\appdata\\\\local\\\\temp\\\\lsass-comsvcs.dmp\\\\lsass-comsvcs.dmp', 'Access by: rundll32.exe']",
+     "why": "['ACTION: MEDIUM LSASS Credential Theft Alert on WORKSTATION5', 'CONTEXT: Techniques Observed: [\"LSASS_Dump_File\",\"Direct_Memory_Access\"]', 'EVIDENCE: [\"c:\\\\\\\\users\\\\\\\\wardog\\\\\\\\appdata\\\\\\\\local\\\\\\\\temp\\\\\\\\lsass-comsvcs.",
      "score": "65"
     }
    ]
@@ -984,7 +984,7 @@
    "rows": 1,
    "sample": [
     {
-     "what": "['FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\Active Directory\\\\ntds.dit', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\registry\\\\SYSTEM', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\registry\\\\SECURITY', 'ntdsutil  \"ac ",
+     "what": "['ntdsutil  \"ac i ntds\" \"ifm\" \"create full c:\\\\windows\\\\temp\\\\ntds_t1003\" q q', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\Active Directory\\\\ntds.dit', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\registry\\\\SYSTEM', 'F",
      "why": "CRITICAL: ntdsutil.exe used to Create Full Media (IFM). Active Directory DB extracted. Trigger AD Compromise Plan.",
      "score": "170"
     }
@@ -1003,7 +1003,7 @@
    "rows": 1,
    "sample": [
     {
-     "what": "['vssadmin.exe  create shadow /for=c:', 'reg  save hklm\\\\system c:\\\\windows\\\\temp\\\\system_hive', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds.dit']",
+     "what": "['FileCreated: C:\\\\Windows\\\\Temp\\\\ntds.dit', 'vssadmin.exe  create shadow /for=c:', 'reg  save hklm\\\\system c:\\\\windows\\\\temp\\\\system_hive']",
      "why": "CRITICAL: Volume Shadow Copy created AND ntds.dit accessed. Precursor to offline hash cracking.",
      "score": "150"
     }
