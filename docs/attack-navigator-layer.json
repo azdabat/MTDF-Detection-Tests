@@ -56,6 +56,14 @@
    "showSubtechniques": false
   },
   {
+   "techniqueID": "T1036.003",
+   "score": 1,
+   "color": "#ffb74d",
+   "comment": "Ingress Tool Transfer - LOLBin Pack, tool-aware (Composite L2) - In validation (7/7 passing)",
+   "enabled": true,
+   "showSubtechniques": false
+  },
+  {
    "techniqueID": "T1047",
    "score": 1,
    "color": "#ffb74d",
@@ -91,7 +99,7 @@
    "techniqueID": "T1105",
    "score": 1,
    "color": "#ffb74d",
-   "comment": "Ingress Tool Transfer - Native LOLBins (Composite L2.5) - In validation (1/1 passing) | Ingress Tool Transfer - LOLBin Pack (Composite L2) - In validation (1/1 passing) | Ingress Tool Transfer - PowerShell Download Cradle (Composite L2.5) - Boundary documented (no passing implementation) | PowerShell Download Cradle / Stager - Intent-Gated (Composite L2) - Boundary documented (no passing implementation)",
+   "comment": "Ingress Tool Transfer - Native LOLBins (Composite L2.5) - In validation (1/1 passing) | Ingress Tool Transfer - LOLBin Pack, tool-aware (Composite L2) - In validation (7/7 passing) | Ingress Tool Transfer - PowerShell Download Cradle (Composite L2.5) - Boundary documented (no passing implementation) | PowerShell Download Cradle / Stager - Intent-Gated (Composite L2) - Boundary documented (no passing implementation)",
    "enabled": true,
    "showSubtechniques": false
   },
@@ -144,12 +152,25 @@
    "showSubtechniques": false
   },
   {
+   "techniqueID": "T1570",
+   "score": 1,
+   "color": "#ffb74d",
+   "comment": "Ingress Tool Transfer - LOLBin Pack, tool-aware (Composite L2) - In validation (7/7 passing)",
+   "enabled": true,
+   "showSubtechniques": false
+  },
+  {
    "techniqueID": "T1003",
    "enabled": true,
    "showSubtechniques": true
   },
   {
    "techniqueID": "T1021",
+   "enabled": true,
+   "showSubtechniques": true
+  },
+  {
+   "techniqueID": "T1036",
    "enabled": true,
    "showSubtechniques": true
   },

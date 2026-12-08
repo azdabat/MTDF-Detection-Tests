@@ -1,5 +1,5 @@
 {
- "run_utc": "2026-11-29 10:53 UTC",
+ "run_utc": "2026-12-08 17:11 UTC",
  "engine": "Kustainer (Azure Data Explorer emulator)",
  "captures": {
   "cmd_bitsadmin_download_psh_script": {
@@ -474,16 +474,17 @@
    "capture": "cmd_bitsadmin_download_psh_script",
    "own": true,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "fires",
    "rows": 1,
    "sample": [
     {
      "what": "bitsadmin.exe  /transfer /Download /priority Foreground https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/atomics/T1197/T1197.md C:\\Users\\wardog\\AppData\\Local\\Temp\\bitsadmin1_flag.ps1",
-     "why": "ACTION: CRITICAL ingress via native transfer utility | CONTEXT: External transfer intent (HasNet=True, Flags=True) | PIVOT: confirm destination URL/IP, identify written file (Temp/Public/Downloads), check immediate child",
+     "why": "CRITICAL: bitsadmin.exe downloaded from raw.githubusercontent.com (executable/script payload, writable target folder). PIVOT: find the written file (DeviceFileEvents, same process), check whether it executed within minut",
      "by": "cmd.exe",
-     "score": "100"
+     "score": "95"
     }
    ]
   },
@@ -492,7 +493,8 @@
    "capture": "cmd_dumping_ntds_dit_file_ntdsutil",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -503,7 +505,8 @@
    "capture": "cmd_dumping_ntds_dit_file_volume_shadow_copy",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -514,7 +517,8 @@
    "capture": "cmd_psexec_lsa_secrets_dump",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -525,7 +529,8 @@
    "capture": "covenant_sharpsc_create_dcerpc_smb_svcctl",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "nodata",
    "rows": 0
@@ -535,7 +540,8 @@
    "capture": "covenant_wmi_remote_event_subscription_ActiveScriptEventConsumers",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -546,7 +552,8 @@
    "capture": "empire_launcher_sct_regsvr32",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -557,7 +564,8 @@
    "capture": "empire_launcher_vbs",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -568,7 +576,8 @@
    "capture": "empire_ninjacopy_dumping_ntds_dit_file",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -579,7 +588,8 @@
    "capture": "empire_psexec_dcerpc_tcp_svcctl",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -590,7 +600,8 @@
    "capture": "empire_schtasks_creation_execution_elevated_user",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -601,7 +612,8 @@
    "capture": "empire_schtasks_creation_standard_user",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -612,7 +624,8 @@
    "capture": "empire_shell_reg_dump_sam",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -623,7 +636,8 @@
    "capture": "empire_smbexec_dcerpc_smb_svcctl",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -634,7 +648,8 @@
    "capture": "empire_uac_shellapi_fodhelper",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -645,7 +660,8 @@
    "capture": "empire_wdigest_downgrade",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "nodata",
    "rows": 0
@@ -655,7 +671,8 @@
    "capture": "empire_wmi_dcerpc_wmi_IWbemServices_ExecMethod",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -666,7 +683,8 @@
    "capture": "psh_lsass_memory_dump_comsvcs",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -677,7 +695,8 @@
    "capture": "schtask_create",
    "own": false,
    "tables": [
-    "DeviceProcessEvents"
+    "DeviceProcessEvents",
+    "DeviceFileEvents"
    ],
    "status": "silent",
    "rows": 0,
@@ -965,7 +984,7 @@
    "rows": 1,
    "sample": [
     {
-     "what": "['ntdsutil  \"ac i ntds\" \"ifm\" \"create full c:\\\\windows\\\\temp\\\\ntds_t1003\" q q', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\Active Directory\\\\ntds.dit', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\registry\\\\SYSTEM', 'F",
+     "what": "['FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\Active Directory\\\\ntds.dit', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\registry\\\\SYSTEM', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds_T1003\\\\registry\\\\SECURITY', 'ntdsutil  \"ac ",
      "why": "CRITICAL: ntdsutil.exe used to Create Full Media (IFM). Active Directory DB extracted. Trigger AD Compromise Plan.",
      "score": "170"
     }
@@ -984,7 +1003,7 @@
    "rows": 1,
    "sample": [
     {
-     "what": "['vssadmin.exe  create shadow /for=c:', 'reg  save hklm\\\\system c:\\\\windows\\\\temp\\\\system_hive', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds.dit']",
+     "what": "['FileCreated: C:\\\\Windows\\\\Temp\\\\ntds.dit', 'vssadmin.exe  create shadow /for=c:', 'reg  save hklm\\\\system c:\\\\windows\\\\temp\\\\system_hive']",
      "why": "CRITICAL: Volume Shadow Copy created AND ntds.dit accessed. Precursor to offline hash cracking.",
      "score": "150"
     }
