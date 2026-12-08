@@ -59,6 +59,9 @@ jobs:
           npm install --prefix tools/semantic --no-audit --no-fund
           python tools/semantic_check.py
 
+      - name: Build Sentinel analytics rules (compile-checked)
+        run: python tools/build_sentinel.py
+
       - name: Wait for Kustainer
         run: |
           for i in $(seq 1 60); do
@@ -98,6 +101,7 @@ jobs:
             docs/
             detections/*/*/README.md
             README.md
+            sentinel/
           if-no-files-found: ignore
 
       - name: Commit generated docs
@@ -105,7 +109,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs README.md detections
+          git add docs README.md detections sentinel
           if git diff --cached --quiet; then echo "docs unchanged"; exit 0; fi
           git commit -m "docs: coverage from test run ${{ github.run_number }} [skip ci]"
           git push
