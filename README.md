@@ -10,7 +10,7 @@ Each detection is anchored on a **minimum truth**: the one observable an attack 
 
 <!-- COVERAGE:START -->
 **13 detections** across **6 of 14** ATT&CK tactics · **33** tests passing on recorded adversary telemetry · implementations proven: Covenant, Empire, Native PowerShell, Native cmd, Native schtasks, Synthetic, Sysinternals PsExec  
-_Last test run: 2026-12-12 13:10 UTC_
+_Last test run: 2026-12-12 14:22 UTC_
 
 | Tactic | Detection | ATT&CK | Proven against | Status |
 |---|---|---|---|---|
