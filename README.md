@@ -9,8 +9,8 @@ Each detection is anchored on a **minimum truth**: the one observable an attack 
 ## Coverage
 
 <!-- COVERAGE:START -->
-**12 detections** across **5 of 14** ATT&CK tactics · **28** tests passing on recorded adversary telemetry · implementations proven: Covenant, Empire, Native PowerShell, Native cmd, Native schtasks, Synthetic, Sysinternals PsExec  
-_Last test run: 2026-12-12 12:03 UTC_
+**13 detections** across **6 of 14** ATT&CK tactics · **33** tests passing on recorded adversary telemetry · implementations proven: Covenant, Empire, Native PowerShell, Native cmd, Native schtasks, Synthetic, Sysinternals PsExec  
+_Last test run: 2026-12-12 13:10 UTC_
 
 | Tactic | Detection | ATT&CK | Proven against | Status |
 |---|---|---|---|---|
@@ -19,6 +19,7 @@ _Last test run: 2026-12-12 12:03 UTC_
 | Persistence (TA0003) | [Registry Persistence - LSA / Security Support Providers](detections/persistence/registry_lsa_security_providers) | [T1547.009](https://attack.mitre.org/techniques/T1547/009/), [T1112](https://attack.mitre.org/techniques/T1112/) | Empire | In validation (1/1 passing) |
 | Persistence (TA0003) | [Registry Persistence - Scheduled Task Cache & Service ImagePath](detections/persistence/registry_service_taskcache_persistence) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/), [T1543.003](https://attack.mitre.org/techniques/T1543/003/) | Covenant, Empire | In validation (3/3 passing) |
 | Persistence (TA0003) | [WMI Fileless Consumer Execution - scrcons Substrate](detections/persistence/wmi_fileless_scrcons_consumer) | [T1546.003](https://attack.mitre.org/techniques/T1546/003/), [T1047](https://attack.mitre.org/techniques/T1047/) | Covenant | In validation (1/1 passing) |
+| Defense Evasion (TA0005) | [AMSI Bypass and Runtime Inspection Tampering](detections/defense_evasion/amsi_bypass_runtime_tampering) | [T1562.001](https://attack.mitre.org/techniques/T1562/001/), [T1059.001](https://attack.mitre.org/techniques/T1059/001/), [T1027](https://attack.mitre.org/techniques/T1027/) | Empire, Synthetic | In validation (5/5 passing) |
 | Credential Access (TA0006) | [LSASS Credential Theft - Master Composite (L3)](detections/credential_access/lsass_credential_theft) | [T1003.001](https://attack.mitre.org/techniques/T1003/001/), [T1003.002](https://attack.mitre.org/techniques/T1003/002/) | Empire, Native PowerShell | In validation (2/2 passing) |
 | Credential Access (TA0006) | [NTDS / Registry Hive Credential Dumping](detections/credential_access/ntds_credential_dumping) | [T1003.003](https://attack.mitre.org/techniques/T1003/003/), [T1003.002](https://attack.mitre.org/techniques/T1003/002/) | Empire, Native cmd | In validation (3/3 passing) |
 | Lateral Movement (TA0008) | [SMB + Service Execution - PsExec / Impacket Style](detections/lateral_movement/psexec_smb_service_execution) | [T1021.002](https://attack.mitre.org/techniques/T1021/002/), [T1569.002](https://attack.mitre.org/techniques/T1569/002/), [T1543.003](https://attack.mitre.org/techniques/T1543/003/) | Empire, Synthetic, Sysinternals PsExec | In validation (5/5 passing) |
@@ -41,7 +42,7 @@ _Last test run: 2026-12-12 12:03 UTC_
 <!-- COVERAGE:END -->
 
 <!-- PRECISION:START -->
-**Precision:** every rule also runs against every *other* recorded capture (12 × 19). Last run: 164 silent · 1 genuine hits · 0 false positives · 0 to review · 40 no data. [Precision matrix](docs/precision.md)
+**Precision:** every rule also runs against every *other* recorded capture (13 × 19). Last run: 174 silent · 1 genuine hits · 0 false positives · 3 to review · 42 no data. [Precision matrix](docs/precision.md)
 <!-- PRECISION:END -->
 
 **Lab replay:** the same recordings loaded into a local Defender-shaped ADX and queried by hand, e.g. the [AMSI bypass rule catching Empire's encoded stagers](docs/lab/amsi_bypass_empire_replay.png). CI above is the proof; these are what it looks like.

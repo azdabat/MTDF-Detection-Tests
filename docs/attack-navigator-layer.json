@@ -56,6 +56,14 @@
    "showSubtechniques": false
   },
   {
+   "techniqueID": "T1027",
+   "score": 1,
+   "color": "#ffb74d",
+   "comment": "AMSI Bypass and Runtime Inspection Tampering (Composite L2) - In validation (5/5 passing)",
+   "enabled": true,
+   "showSubtechniques": false
+  },
+  {
    "techniqueID": "T1036.003",
    "score": 1,
    "color": "#ffb74d",
@@ -91,7 +99,7 @@
    "techniqueID": "T1059.001",
    "score": 1,
    "color": "#ffb74d",
-   "comment": "Ingress Tool Transfer - PowerShell Download Cradle (Composite L2.5) - Boundary documented (no passing implementation) | PowerShell Download Cradle / Stager - Intent-Gated (Composite L2) - Boundary documented (no passing implementation) | Scheduled Task Abuse - Rundll-Aware (Composite L2.5) - In validation (3/3 passing)",
+   "comment": "Ingress Tool Transfer - PowerShell Download Cradle (Composite L2.5) - Boundary documented (no passing implementation) | AMSI Bypass and Runtime Inspection Tampering (Composite L2) - In validation (5/5 passing) | PowerShell Download Cradle / Stager - Intent-Gated (Composite L2) - Boundary documented (no passing implementation) | Scheduled Task Abuse - Rundll-Aware (Composite L2.5) - In validation (3/3 passing)",
    "enabled": true,
    "showSubtechniques": false
   },
@@ -140,6 +148,14 @@
    "score": 1,
    "color": "#ffb74d",
    "comment": "Registry Persistence - LSA / Security Support Providers (Composite L3) - In validation (1/1 passing)",
+   "enabled": true,
+   "showSubtechniques": false
+  },
+  {
+   "techniqueID": "T1562.001",
+   "score": 1,
+   "color": "#ffb74d",
+   "comment": "AMSI Bypass and Runtime Inspection Tampering (Composite L2) - In validation (5/5 passing)",
    "enabled": true,
    "showSubtechniques": false
   },
@@ -196,6 +212,11 @@
   },
   {
    "techniqueID": "T1547",
+   "enabled": true,
+   "showSubtechniques": true
+  },
+  {
+   "techniqueID": "T1562",
    "enabled": true,
    "showSubtechniques": true
   },
