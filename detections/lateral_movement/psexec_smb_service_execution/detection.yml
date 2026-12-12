@@ -21,3 +21,13 @@ platforms:
 - Microsoft Sentinel (MDE connector)
 production_lookback: 3d
 source_rule: PsExec_SMB_Service_Execution_REVISED
+doctrine_exceptions:
+- doctrine: D4
+  where: SuspiciousStagingWrites - PolicyTestRx (CHG-2)
+  deviation: A file name the process writes is used to drop a row, against "never exclude on text the attacker
+    controls".
+  why: PowerShell writes __PSScriptPolicyTest_<8>.<3>.ps1 to Temp on every start. Counting it gave both Empire
+    recordings +25 for staging they never did.
+  compensates: It removes only the staging-write reinforcement, never the alert. The match is narrow (exact name
+    pattern and written by powershell.exe). An attacker using the name loses +25; the anchor and the shell, encoded,
+    outside-folder and dropped-then-run reinforcements still score.
