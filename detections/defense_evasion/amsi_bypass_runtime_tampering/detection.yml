@@ -33,3 +33,16 @@ doctrine_exceptions:
   why: The rule reads the process command line, which is what the kernel records; AMSI and script-block events are
     switched off by the bypass itself.
   compensates: Documented as a boundary rather than claimed.
+lab_findings:
+- date: 2026-12-12
+  finding: >-
+    On a Windows 11 lab VM with Defender, both the cleartext and the base64 -EncodedCommand
+    amsiInitFailed bypass (Atomic Red Team T1562.001-13) were blocked at process creation
+    ("Access is denied"), even with process and path exclusions set. AMSI decodes -EncodedCommand
+    and scans the real script before it runs, so it recognises the naive bypass and refuses the
+    launch. No Sysmon process-creation event is produced for the blocked attempt.
+  implication: >-
+    The only AMSI bypass that actually runs is string-obfuscated (e.g. 'Amsi'+'Utils', backtick
+    in GetFiE`Ld, reflection split across concatenations), which is what Empire uses. This is why
+    the rule decodes -EncodedCommand and then removes quotes, + and backticks before matching, and
+    why it is tested against the recorded Empire launchers rather than a lab-generated naive form.
