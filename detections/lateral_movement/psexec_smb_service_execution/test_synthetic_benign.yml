@@ -1,0 +1,9 @@
+name: 'PsExec-style SMB service execution - genuine svchost and SCCM client after inbound SMB (synthetic benign)'
+rule: 'PsExec_SMB_Service_Execution_REVISED.kql'
+fixture: fixtures_synthetic_benign
+technique: 'T1021.002'
+source: 'MTDF synthetic: built from the shape of the OTRF Sysinternals PsExec recording'
+catches: 'Nothing: services.exe starting System32\svchost.exe and C:\Windows\CCM\CcmExec.exe next to an inbound SMB connection must stay silent'
+maturity: experimental
+expect:
+  row_count: 0

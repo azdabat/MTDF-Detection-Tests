@@ -7,7 +7,11 @@ techniques:
 - T1543.003
 minimum_truth: services.exe starts an uncommon child process within the correlation window of an inbound SMB/RPC
   (445/135) connection to the same host.
-reinforcement: Executable or script staged on the host in the same window; multiple inbound sources.
+reinforcement: Shell or script host as the service (+15); encoded command or download on the service command line (+15);
+  service binary outside the system folders (+10); binary written in the same window and then run (+15); staging write,
+  ignoring PowerShell's own policy-test files (+25); multiple inbound sources (+5); masquerade - a known service or
+  agent name outside its expected folder (+25). Scores down (-30) only a known service or agent running from its
+  expected folder. Base 55, threshold 75.
 data_sources:
 - DeviceProcessEvents
 - DeviceNetworkEvents

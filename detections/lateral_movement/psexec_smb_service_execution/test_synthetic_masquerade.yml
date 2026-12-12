@@ -1,0 +1,11 @@
+name: 'PsExec-style SMB service execution - payload masquerading as svchost.exe (synthetic)'
+rule: 'PsExec_SMB_Service_Execution_REVISED.kql'
+fixture: fixtures_synthetic_masquerade
+technique: 'T1021.002, T1569.002, T1036.005'
+source: 'MTDF synthetic: built from the shape of the OTRF Sysinternals PsExec recording'
+catches: 'A service binary copied over SMB as C:\Windows\Temp\svchost.exe and started by services.exe (CHG-1 bypass)'
+maturity: experimental
+expect:
+  must_fire: true
+  contains:
+    - Severity: CRITICAL

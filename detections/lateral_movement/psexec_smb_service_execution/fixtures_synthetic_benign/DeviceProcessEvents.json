@@ -1,0 +1,40 @@
+[
+ {
+  "Timestamp": "2026-12-01T11:00:02Z",
+  "DeviceName": "LAB-SYNTH-01",
+  "ActionType": "ProcessCreated",
+  "FileName": "svchost.exe",
+  "FolderPath": "C:\\Windows\\System32\\svchost.exe",
+  "ProcessId": 1460,
+  "ProcessCommandLine": "C:\\Windows\\System32\\svchost.exe",
+  "ProcessCreationTime": "2026-12-01T11:00:02Z",
+  "ProcessIntegrityLevel": "System",
+  "AccountDomain": "NT AUTHORITY",
+  "AccountName": "SYSTEM",
+  "InitiatingProcessFileName": "services.exe",
+  "InitiatingProcessFolderPath": "C:\\Windows\\System32\\services.exe",
+  "InitiatingProcessId": 716,
+  "InitiatingProcessCommandLine": "C:\\windows\\system32\\services.exe",
+  "DeviceId": "5ynth0000000000000000000000000000000001",
+  "ReportId": 900002
+ },
+ {
+  "Timestamp": "2026-12-01T11:00:03Z",
+  "DeviceName": "LAB-SYNTH-01",
+  "ActionType": "ProcessCreated",
+  "FileName": "CcmExec.exe",
+  "FolderPath": "C:\\Windows\\CCM\\CcmExec.exe",
+  "ProcessId": 1461,
+  "ProcessCommandLine": "C:\\Windows\\CCM\\CcmExec.exe",
+  "ProcessCreationTime": "2026-12-01T11:00:03Z",
+  "ProcessIntegrityLevel": "System",
+  "AccountDomain": "NT AUTHORITY",
+  "AccountName": "SYSTEM",
+  "InitiatingProcessFileName": "services.exe",
+  "InitiatingProcessFolderPath": "C:\\Windows\\System32\\services.exe",
+  "InitiatingProcessId": 716,
+  "InitiatingProcessCommandLine": "C:\\windows\\system32\\services.exe",
+  "DeviceId": "5ynth0000000000000000000000000000000001",
+  "ReportId": 900003
+ }
+]

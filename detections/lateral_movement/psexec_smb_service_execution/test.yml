@@ -8,3 +8,5 @@ catches: 'Remote service created over SMB that launches a command interpreter on
 maturity: experimental
 expect:
   must_fire: true
+  contains:
+    - Severity: HIGH

@@ -1,0 +1,19 @@
+[
+ {
+  "Timestamp": "2026-12-01T11:00:00Z",
+  "DeviceName": "LAB-SYNTH-01",
+  "ActionType": "InboundConnectionAccepted",
+  "Protocol": "tcp",
+  "LocalIP": "10.0.0.21",
+  "LocalPort": 445,
+  "RemoteIP": "10.0.0.50",
+  "RemotePort": 58391,
+  "RemoteUrl": "-",
+  "InitiatingProcessFileName": "System",
+  "InitiatingProcessFolderPath": "System",
+  "InitiatingProcessId": 4,
+  "InitiatingProcessAccountDomain": "NT AUTHORITY",
+  "InitiatingProcessAccountName": "SYSTEM",
+  "DeviceId": "5ynth0000000000000000000000000000000001"
+ }
+]

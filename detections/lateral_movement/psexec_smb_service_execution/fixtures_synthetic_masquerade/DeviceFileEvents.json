@@ -1,0 +1,13 @@
+[
+ {
+  "Timestamp": "2026-12-01T10:00:01Z",
+  "DeviceName": "LAB-SYNTH-01",
+  "ActionType": "FileCreated",
+  "FileName": "svchost.exe",
+  "FolderPath": "C:\\Windows\\Temp\\svchost.exe",
+  "InitiatingProcessFileName": "System",
+  "InitiatingProcessFolderPath": "System",
+  "InitiatingProcessId": 4,
+  "DeviceId": "5ynth0000000000000000000000000000000001"
+ }
+]

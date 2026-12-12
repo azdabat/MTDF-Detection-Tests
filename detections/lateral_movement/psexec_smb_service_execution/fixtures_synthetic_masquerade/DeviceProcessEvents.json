@@ -1,0 +1,21 @@
+[
+ {
+  "Timestamp": "2026-12-01T10:00:02Z",
+  "DeviceName": "LAB-SYNTH-01",
+  "ActionType": "ProcessCreated",
+  "FileName": "svchost.exe",
+  "FolderPath": "C:\\Windows\\Temp\\svchost.exe",
+  "ProcessId": 1460,
+  "ProcessCommandLine": "C:\\Windows\\Temp\\svchost.exe",
+  "ProcessCreationTime": "2026-12-01T10:00:02Z",
+  "ProcessIntegrityLevel": "System",
+  "AccountDomain": "NT AUTHORITY",
+  "AccountName": "SYSTEM",
+  "InitiatingProcessFileName": "services.exe",
+  "InitiatingProcessFolderPath": "C:\\Windows\\System32\\services.exe",
+  "InitiatingProcessId": 716,
+  "InitiatingProcessCommandLine": "C:\\windows\\system32\\services.exe",
+  "DeviceId": "5ynth0000000000000000000000000000000001",
+  "ReportId": 900001
+ }
+]
