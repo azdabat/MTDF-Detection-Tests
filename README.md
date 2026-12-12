@@ -9,8 +9,8 @@ Each detection is anchored on a **minimum truth**: the one observable an attack 
 ## Coverage
 
 <!-- COVERAGE:START -->
-**12 detections** across **5 of 14** ATT&CK tactics · **26** tests passing on recorded adversary telemetry · implementations proven: Covenant, Empire, Native PowerShell, Native cmd, Native schtasks, Synthetic, Sysinternals PsExec  
-_Last test run: 2026-12-08 17:43 UTC_
+**12 detections** across **5 of 14** ATT&CK tactics · **28** tests passing on recorded adversary telemetry · implementations proven: Covenant, Empire, Native PowerShell, Native cmd, Native schtasks, Synthetic, Sysinternals PsExec  
+_Last test run: 2026-12-12 12:03 UTC_
 
 | Tactic | Detection | ATT&CK | Proven against | Status |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ _Last test run: 2026-12-08 17:43 UTC_
 | Persistence (TA0003) | [WMI Fileless Consumer Execution - scrcons Substrate](detections/persistence/wmi_fileless_scrcons_consumer) | [T1546.003](https://attack.mitre.org/techniques/T1546/003/), [T1047](https://attack.mitre.org/techniques/T1047/) | Covenant | In validation (1/1 passing) |
 | Credential Access (TA0006) | [LSASS Credential Theft - Master Composite (L3)](detections/credential_access/lsass_credential_theft) | [T1003.001](https://attack.mitre.org/techniques/T1003/001/), [T1003.002](https://attack.mitre.org/techniques/T1003/002/) | Empire, Native PowerShell | In validation (2/2 passing) |
 | Credential Access (TA0006) | [NTDS / Registry Hive Credential Dumping](detections/credential_access/ntds_credential_dumping) | [T1003.003](https://attack.mitre.org/techniques/T1003/003/), [T1003.002](https://attack.mitre.org/techniques/T1003/002/) | Empire, Native cmd | In validation (3/3 passing) |
-| Lateral Movement (TA0008) | [SMB + Service Execution - PsExec / Impacket Style](detections/lateral_movement/psexec_smb_service_execution) | [T1021.002](https://attack.mitre.org/techniques/T1021/002/), [T1569.002](https://attack.mitre.org/techniques/T1569/002/), [T1543.003](https://attack.mitre.org/techniques/T1543/003/) | Empire, Sysinternals PsExec | In validation (3/3 passing) |
+| Lateral Movement (TA0008) | [SMB + Service Execution - PsExec / Impacket Style](detections/lateral_movement/psexec_smb_service_execution) | [T1021.002](https://attack.mitre.org/techniques/T1021/002/), [T1569.002](https://attack.mitre.org/techniques/T1569/002/), [T1543.003](https://attack.mitre.org/techniques/T1543/003/) | Empire, Synthetic, Sysinternals PsExec | In validation (5/5 passing) |
 | Lateral Movement (TA0008) | [WMI Remote Execution - WmiPrvSE Secondary Execution, Victim Side](detections/lateral_movement/wmiprvse_remote_execution) | [T1047](https://attack.mitre.org/techniques/T1047/), [T1059](https://attack.mitre.org/techniques/T1059/) | Empire | In validation (2/2 passing) |
 | Command and Control (TA0011) | [Ingress Tool Transfer - LOLBin Pack, tool-aware](detections/command_and_control/lolbin_ingress_transfer) | [T1105](https://attack.mitre.org/techniques/T1105/), [T1036.003](https://attack.mitre.org/techniques/T1036/003/), [T1570](https://attack.mitre.org/techniques/T1570/) | Native cmd, Synthetic | In validation (7/7 passing) |
 | Command and Control (TA0011) | [Ingress Tool Transfer - Native LOLBins](detections/command_and_control/ingress_tool_transfer_native) | [T1105](https://attack.mitre.org/techniques/T1105/) | Native cmd | In validation (1/1 passing) |

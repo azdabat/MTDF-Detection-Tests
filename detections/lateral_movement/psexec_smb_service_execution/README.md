@@ -3,7 +3,7 @@
 # SMB + Service Execution - PsExec / Impacket Style (Composite L2.5)
 
 **Tactic:** Lateral Movement (TA0008) · **ATT&CK:** [T1021.002](https://attack.mitre.org/techniques/T1021/002/) · [T1569.002](https://attack.mitre.org/techniques/T1569/002/) · [T1543.003](https://attack.mitre.org/techniques/T1543/003/)  
-**Status:** In validation (3/3 passing)  
+**Status:** In validation (5/5 passing)  
 **Data:** `DeviceProcessEvents`, `DeviceNetworkEvents`, `DeviceFileEvents` · **Platforms:** Microsoft Defender XDR Advanced Hunting, Microsoft Sentinel (MDE connector) · **Production lookback:** 3d  
 **Rule:** [`PsExec_SMB_Service_Execution_REVISED.kql`](PsExec_SMB_Service_Execution_REVISED.kql) · **Author:** Ala Dabat
 
@@ -13,7 +13,7 @@
 
 ## Reinforcement
 
-Executable or script staged on the host in the same window; multiple inbound sources.
+Shell or script host as the service (+15); encoded command or download on the service command line (+15); service binary outside the system folders (+10); binary written in the same window and then run (+15); staging write, ignoring PowerShell's own policy-test files (+25); multiple inbound sources (+5); masquerade - a known service or agent name outside its expected folder (+25). Scores down (-30) only a known service or agent running from its expected folder. Base 55, threshold 75.
 
 ## Validation against real adversary telemetry
 
@@ -21,6 +21,8 @@ Executable or script staged on the host in the same window; multiple inbound sou
 |---|---|---|---|---|---|
 | [`test.yml`](test.yml) | Empire | [`empire_psexec_dcerpc_tcp_svcctl`](https://github.com/OTRF/Security-Datasets/blob/master/datasets/atomic/windows/lateral_movement/host/empire_psexec_dcerpc_tcp_svcctl.zip) | Remote service created over SMB that launches a command interpreter on the victim | experimental | Pass (1 rows) |
 | [`test_smbexec.yml`](test_smbexec.yml) | Empire | [`empire_smbexec_dcerpc_smb_svcctl`](https://github.com/OTRF/Security-Datasets/blob/master/datasets/atomic/windows/lateral_movement/host/empire_smbexec_dcerpc_smb_svcctl.zip) | Remote service created over SMB that launches a command interpreter on the victim | experimental | Pass (1 rows) |
+| [`test_synthetic_benign.yml`](test_synthetic_benign.yml) | Synthetic | `MTDF synthetic: built from the shape of the Sysinternals PsExec recording` | Nothing: services.exe starting System32\svchost.exe and C:\Windows\CCM\CcmExec.exe next to an inbound SMB connection must stay silent | experimental | Pass (0 rows) |
+| [`test_synthetic_masquerade.yml`](test_synthetic_masquerade.yml) | Synthetic | `MTDF synthetic: built from the shape of the Sysinternals PsExec recording` | A service binary copied over SMB as C:\Windows\Temp\svchost.exe and started by services.exe (CHG-1 bypass) | experimental | Pass (1 rows) |
 | [`test_sysinternals_psexec.yml`](test_sysinternals_psexec.yml) | Sysinternals PsExec | [`cmd_psexec_lsa_secrets_dump`](https://github.com/OTRF/Security-Datasets/blob/master/datasets/atomic/windows/credential_access/host/cmd_psexec_lsa_secrets_dump.zip) | Remote service created over SMB that launches a command interpreter on the victim | experimental | Pass (1 rows) |
 
 ## Run it

@@ -4,7 +4,11 @@ description: 'services.exe starts an uncommon child process within the correlati
   connection to the same host.
 
 
-  Reinforcement: Executable or script staged on the host in the same window; multiple inbound sources.
+  Reinforcement: Shell or script host as the service (+15); encoded command or download on the service command line (+15);
+  service binary outside the system folders (+10); binary written in the same window and then run (+15); staging write, ignoring
+  PowerShell''s own policy-test files (+25); multiple inbound sources (+5); masquerade - a known service or agent name outside
+  its expected folder (+25). Scores down (-30) only a known service or agent running from its expected folder. Base 55, threshold
+  75.
 
 
   Minimum Truth Detection Framework (MTDF) by Ala Dabat. Tested against recorded adversary telemetry: https://github.com/azdabat/MTDF-Detection-Tests'
@@ -44,6 +48,21 @@ query: |
   // [FIX-4] HIGH   — `endswith_any` is not a KQL operator, so the whole query failed to
   //                  compile in Defender / Sentinel. The extension is now extracted and
   //                  matched with `in`. Found by Microsoft's Kusto language analyser.
+  //
+  // CHANGES (Dec 2026, MTDF doctrine D2/D4/D8/D10; approved by the author):
+  // [CHG-1] D4  Name allowlists no longer delete rows. CommonServiceChildren and AllowMgmtTooling
+  //             score -30 only when the binary runs from its expected folder (System32/SysWOW64;
+  //             Program Files or C:\Windows\CCM for agents). The same names anywhere else are a masquerade: +25. Before, a
+  //             payload copied over SMB as C:\Windows\Temp\svchost.exe was never seen.
+  // [CHG-2]     The staging-write reinforcement ignored nothing, so both Empire recordings earned
+  //             +25 for C:\Windows\Temp\__PSScriptPolicyTest_*.ps1, a file every PowerShell start
+  //             writes. Those files no longer count. This removes a reinforcement, never an alert.
+  // [CHG-3]     New reinforcements from the recorded attacks: shell/script-host service child
+  //             (+15), encoded command or download on the service command line (+15), child outside
+  //             the system folders (+10), service binary written in the same window and then run
+  //             (+15).
+  // [CHG-4] D2/D8 Base 55, threshold 75: SMB plus a service start alone (55) no longer alerts.
+  //             Bands HIGH 75-94, CRITICAL 95+. Score clamped at 0.
   // ============================================================================
 
   let Lookback   = 2h;   // SENTINEL: scheduled window (production rule uses 3d)
@@ -60,6 +79,11 @@ query: |
     "qualysagent.exe","nxlog.exe"
   ]);
 
+  let ShellHosts  = dynamic(["cmd.exe","powershell.exe","pwsh.exe","wscript.exe","cscript.exe","mshta.exe","rundll32.exe","regsvr32.exe"]);
+  let SysDirRx    = @"(?i)^[a-z]:\\windows\\(system32|syswow64)\\";
+  let ProgFilesRx = @"(?i)^[a-z]:\\(program files( \(x86\))?|windows\\ccm)\\";   // agents' install folders; the SCCM client lives in C:\Windows\CCM
+  let PolicyTestRx = @"(?i)^__PSScriptPolicyTest_[a-z0-9]{8}\.[a-z0-9]{3}\.ps1$";   // [CHG-2]
+  let ThresholdScore = 75;                                                          // [CHG-4]
   let StageDirsRx = @"(?i)^([a-z]:\\)?(windows\\temp|temp|users\\public|programdata|users\\[^\\]+\\appdata\\(local|roaming)\\temp)\\";
   let DropExt     = dynamic([".exe",".dll",".sys",".bat",".ps1",".vbs",".js",".hta"]);
 
@@ -89,12 +113,22 @@ query: |
   | extend FileExt = tolower(extract(@"(\.[^.]+)$", 1, FileName))   // [FIX-4] endswith_any is not a KQL operator
   | where FileExt in (DropExt)
   | where tostring(FolderPath) matches regex StageDirsRx
+  | where not(FileName matches regex PolicyTestRx and InitiatingProcessFileName =~ "powershell.exe")   // [CHG-2] reinforcement only
   | extend BinTime = bin(Timestamp, BinSize)
   | summarize
       WriteFirst   = min(Timestamp),
       DroppedFiles = make_set(FileName, 10),
       DroppedPaths = make_set(FolderPath, 10)
     by DeviceId, BinTime;
+
+  // B2) Executables written in the window, to spot a service binary dropped then run [CHG-3]
+  let ExeWrites =
+  DeviceFileEvents
+  | where Timestamp >= ago(Lookback)
+  | extend FileExt = tolower(extract(@"(\.[^.]+)$", 1, FileName))
+  | where FileExt in (".exe",".dll",".sys")
+  | extend BinTime = bin(Timestamp, BinSize)
+  | summarize ExePaths = make_set(tolower(FolderPath), 50) by DeviceId, BinTime;
 
   // -----------------------------------------------------------------------
   // C) Baseline truth — services.exe spawns uncommon child
@@ -105,9 +139,15 @@ query: |
   | where Timestamp >= ago(Lookback)
   | where InitiatingProcessFileName =~ "services.exe"
   | extend ChildL = tolower(tostring(FileName))
-  | where not(ChildL in~ (CommonServiceChildren))
-  | where not(ChildL in~ (AllowMgmtTooling))  // [FIX-1]
+  | extend ChildPath = tolower(tostring(FolderPath))
+  | extend InSysDir = ChildPath matches regex SysDirRx, InProgFiles = ChildPath matches regex ProgFilesRx
+  | extend KnownSvc = ChildL in (CommonServiceChildren), KnownMgmt = ChildL in (AllowMgmtTooling)
+  | extend ExpectedHome = iff((KnownSvc and InSysDir) or (KnownMgmt and InProgFiles), 1, 0),   // [CHG-1]
+           Masquerade   = iff((KnownSvc and not(InSysDir)) or (KnownMgmt and not(InProgFiles)), 1, 0),
+           ShellChild   = iff(ChildL in (ShellHosts), 1, 0),
+           OutsideSys   = iff(not(InSysDir) and not(InProgFiles), 1, 0)
   | extend SvcCmd  = tostring(ProcessCommandLine)
+  | extend EncOrDownload = iff(SvcCmd matches regex @"(?i)(\s-e(nc(odedcommand)?)?\s|frombase64string|downloadstring|downloaddata|https?://)", 1, 0)
   | extend BinTime = bin(Timestamp, BinSize)
   | summarize
       SvcFirst         = min(Timestamp),
@@ -115,6 +155,12 @@ query: |
       ServiceCmds      = make_set(SvcCmd, 10),
       Accounts         = make_set(AccountName, 10),
       DeviceName       = any(DeviceName),
+      ChildPaths       = make_set(ChildPath, 10),
+      AllExpected      = min(ExpectedHome),     // penalty only if every service child in the window is benign-shaped
+      HasMasquerade    = max(Masquerade),
+      HasShellChild    = max(ShellChild),
+      HasEncOrDownload = max(EncOrDownload),
+      HasOutsideSys    = max(OutsideSys),
       arg_min(Timestamp, ReportId)          // [DEPLOY] the first service child's event
     by DeviceId, BinTime;
 
@@ -127,6 +173,7 @@ query: |
   | where SMBTime between ((SvcTime - CorrWindow) .. (SvcTime + 2m))
 
   | join kind=leftouter (SuspiciousStagingWrites) on DeviceId, BinTime
+  | join kind=leftouter (ExeWrites) on DeviceId, BinTime
 
   // [FIX-2] coalesce nulls from no-match leftouter to empty arrays
   | extend
@@ -134,17 +181,20 @@ query: |
       DroppedPaths = coalesce(DroppedPaths, dynamic([]))
 
   | extend HasDrop = iif(isnotempty(WriteFirst), 1, 0)
-
-  | extend RiskScore =
-        55                                              // baseline: SMB/RPC + uncommon services.exe child
+  | extend DroppedThenRun = iif(array_length(set_intersect(ChildPaths, coalesce(ExePaths, dynamic([])))) > 0, 1, 0)
+  | extend RawScore =
+        55                                              // anchor: SMB/RPC + services.exe child (below threshold alone)
       + iif(HasDrop == 1,                        25, 0) // staging write reinforcement
       + iif(array_length(SMBSources) >= 2,        5, 0) // multi-source spray indicator
-
-  | extend Severity = case(
-      RiskScore >= 85, "CRITICAL",
-      RiskScore >= 70, "HIGH",
-                       "MEDIUM"
-  )
+      + iif(HasShellChild == 1,                  15, 0) // [CHG-3] shell / script host as the service
+      + iif(HasEncOrDownload == 1,               15, 0) // [CHG-3] encoded command or download
+      + iif(HasOutsideSys == 1,                  10, 0) // [CHG-3] service binary outside system folders
+      + iif(DroppedThenRun == 1,                 15, 0) // [CHG-3] service binary written, then run
+      + iif(HasMasquerade == 1,                  25, 0) // [CHG-1] known name, wrong folder
+      - iif(AllExpected == 1,                    30, 0) // [CHG-1] known service / agent in its expected folder
+  | extend RiskScore = max_of(RawScore, 0)
+  | where RiskScore >= ThresholdScore                   // [CHG-4]
+  | extend Severity = iff(RiskScore >= 95, "CRITICAL", "HIGH")
   | extend Confidence = iif(
       HasDrop == 1,
       "High (SMB/RPC + Service + Staging)",
@@ -155,7 +205,11 @@ query: |
       "CONTEXT: ", Confidence,
       " | Sources=", tostring(SMBSources),
       " Ports=", tostring(SMBPorts),
-      " | ServiceProcs=", tostring(ServiceProcesses), " | ",
+      " | ServiceProcs=", tostring(ServiceProcesses),
+      " | WHY: ", strcat_delim(", ",
+          iif(HasShellChild == 1, "shell child", ""), iif(HasEncOrDownload == 1, "encoded/download", ""),
+          iif(HasOutsideSys == 1, "outside system dirs", ""), iif(DroppedThenRun == 1, "dropped then run", ""),
+          iif(HasMasquerade == 1, "MASQUERADE", ""), iif(HasDrop == 1, "staging write", "")), " | ",
       "PIVOT: On target host, inspect service install artifacts (System 7045 if available), ",
       "review services.exe lineage and created service details. ",
       iif(HasDrop == 1,

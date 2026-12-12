@@ -1,5 +1,5 @@
 {
- "run_utc": "2026-12-08 17:43 UTC",
+ "run_utc": "2026-12-12 12:03 UTC",
  "engine": "Kustainer (Azure Data Explorer emulator)",
  "captures": {
   "cmd_bitsadmin_download_psh_script": {
@@ -939,8 +939,8 @@
      "score": "110"
     },
     {
-     "what": "['Access by: rundll32.exe', 'c:\\\\users\\\\wardog\\\\appdata\\\\local\\\\temp\\\\lsass-comsvcs.dmp\\\\lsass-comsvcs.dmp']",
-     "why": "['ACTION: MEDIUM LSASS Credential Theft Alert on WORKSTATION5', 'CONTEXT: Techniques Observed: [\"Direct_Memory_Access\",\"LSASS_Dump_File\"]', 'EVIDENCE: [\"Access by: rundll32.exe\",\"c:\\\\\\\\users\\\\\\\\wardog\\\\\\\\appdata\\\\\\\\local",
+     "what": "['c:\\\\users\\\\wardog\\\\appdata\\\\local\\\\temp\\\\lsass-comsvcs.dmp\\\\lsass-comsvcs.dmp', 'Access by: rundll32.exe']",
+     "why": "['ACTION: MEDIUM LSASS Credential Theft Alert on WORKSTATION5', 'CONTEXT: Techniques Observed: [\"LSASS_Dump_File\",\"Direct_Memory_Access\"]', 'EVIDENCE: [\"c:\\\\\\\\users\\\\\\\\wardog\\\\\\\\appdata\\\\\\\\local\\\\\\\\temp\\\\\\\\lsass-comsvcs.",
      "score": "65"
     }
    ]
@@ -1003,7 +1003,7 @@
    "rows": 1,
    "sample": [
     {
-     "what": "['vssadmin.exe  create shadow /for=c:', 'reg  save hklm\\\\system c:\\\\windows\\\\temp\\\\system_hive', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds.dit']",
+     "what": "['FileCreated: C:\\\\Windows\\\\Temp\\\\ntds.dit', 'vssadmin.exe  create shadow /for=c:', 'reg  save hklm\\\\system c:\\\\windows\\\\temp\\\\system_hive']",
      "why": "CRITICAL: Volume Shadow Copy created AND ntds.dit accessed. Precursor to offline hash cracking.",
      "score": "150"
     }
@@ -1713,8 +1713,8 @@
    "sample": [
     {
      "what": "['C:\\\\windows\\\\PSEXESVC.exe']",
-     "why": "ACTION: MEDIUM suspected SMB/service lateral movement | CONTEXT: Medium (SMB/RPC + Service) | Sources=[\"fe80:0:0:0:90e:17af:263c:5209\"] Ports=[445] | ServiceProcs=[\"PSEXESVC.exe\"] | PIVOT: On target host, inspect service",
-     "score": "55"
+     "why": "ACTION: HIGH suspected SMB/service lateral movement | CONTEXT: Medium (SMB/RPC + Service) | Sources=[\"fe80:0:0:0:90e:17af:263c:5209\"] Ports=[445] | ServiceProcs=[\"PSEXESVC.exe\"] | WHY: , , outside system dirs, dropped th",
+     "score": "80"
     }
    ]
   },
@@ -1796,8 +1796,8 @@
    "sample": [
     {
      "what": "['C:\\\\windows\\\\system32\\\\cmd.exe /C start /b C:\\\\Windows\\\\System32\\\\WindowsPowershell\\\\v1.0\\\\powershell -noP -sta -w 1 -enc  SQBmACgAJABQAFMAVgBFAHIAUwBpAE8AbgBUAGEAYgBsAEUALgBQAFMAVgBFAFIAcwBJAE8AbgAuAE0AYQBqAG8AcgAgAC0",
-     "why": "ACTION: HIGH suspected SMB/service lateral movement | CONTEXT: High (SMB/RPC + Service + Staging) | Sources=[\"172.18.39.5\"] Ports=[135] | ServiceProcs=[\"cmd.exe\"] | PIVOT: On target host, inspect service install artifact",
-     "score": "80"
+     "why": "ACTION: HIGH suspected SMB/service lateral movement | CONTEXT: Medium (SMB/RPC + Service) | Sources=[\"172.18.39.5\"] Ports=[135] | ServiceProcs=[\"cmd.exe\"] | WHY: shell child, encoded/download, , , ,  | PIVOT: On target h",
+     "score": "85"
     }
    ]
   },
@@ -1854,8 +1854,8 @@
    "sample": [
     {
      "what": "['C:\\\\windows\\\\system32\\\\cmd.exe /C \"C:\\\\windows\\\\system32\\\\cmd.exe /C start /b C:\\\\Windows\\\\System32\\\\WindowsPowershell\\\\v1.0\\\\powershell -noP -sta -w 1 -enc  SQBGACgAJABQAFMAVgBFAFIAcwBpAG8ATgBUAGEAQgBMAEUALgBQAFMAVgBF",
-     "why": "ACTION: HIGH suspected SMB/service lateral movement | CONTEXT: High (SMB/RPC + Service + Staging) | Sources=[\"172.18.39.5\"] Ports=[445] | ServiceProcs=[\"cmd.exe\"] | PIVOT: On target host, inspect service install artifact",
-     "score": "80"
+     "why": "ACTION: HIGH suspected SMB/service lateral movement | CONTEXT: Medium (SMB/RPC + Service) | Sources=[\"172.18.39.5\"] Ports=[445] | ServiceProcs=[\"cmd.exe\"] | WHY: shell child, encoded/download, , , ,  | PIVOT: On target h",
+     "score": "85"
     }
    ]
   },

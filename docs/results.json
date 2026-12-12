@@ -1,7 +1,7 @@
 {
- "run_utc": "2026-12-08 17:43 UTC",
+ "run_utc": "2026-12-12 12:03 UTC",
  "engine": "Kustainer (Azure Data Explorer emulator)",
- "pass": 26,
+ "pass": 28,
  "fail": 0,
  "error": 0,
  "known": 5,
@@ -383,6 +383,38 @@
    "technique": "T1021.002, T1569.002",
    "source": "OTRF empire_smbexec_dcerpc_smb_svcctl",
    "catches": "Remote service created over SMB that launches a command interpreter on the victim",
+   "healed_columns": []
+  },
+  {
+   "test": "lateral_movement/psexec_smb_service_execution/test_synthetic_benign.yml",
+   "name": "PsExec-style SMB service execution - genuine svchost and SCCM client after inbound SMB (synthetic benign)",
+   "tactic": "lateral_movement",
+   "detection": "psexec_smb_service_execution",
+   "status": "pass",
+   "maturity": "experimental",
+   "blocking": false,
+   "rows": 0,
+   "fails": [],
+   "known_issue": "",
+   "technique": "T1021.002",
+   "source": "MTDF synthetic: built from the shape of the OTRF Sysinternals PsExec recording",
+   "catches": "Nothing: services.exe starting System32\\svchost.exe and C:\\Windows\\CCM\\CcmExec.exe next to an inbound SMB connection must stay silent",
+   "healed_columns": []
+  },
+  {
+   "test": "lateral_movement/psexec_smb_service_execution/test_synthetic_masquerade.yml",
+   "name": "PsExec-style SMB service execution - payload masquerading as svchost.exe (synthetic)",
+   "tactic": "lateral_movement",
+   "detection": "psexec_smb_service_execution",
+   "status": "pass",
+   "maturity": "experimental",
+   "blocking": false,
+   "rows": 1,
+   "fails": [],
+   "known_issue": "",
+   "technique": "T1021.002, T1569.002, T1036.005",
+   "source": "MTDF synthetic: built from the shape of the OTRF Sysinternals PsExec recording",
+   "catches": "A service binary copied over SMB as C:\\Windows\\Temp\\svchost.exe and started by services.exe (CHG-1 bypass)",
    "healed_columns": []
   },
   {

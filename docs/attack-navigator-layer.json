@@ -51,7 +51,7 @@
    "techniqueID": "T1021.002",
    "score": 1,
    "color": "#ffb74d",
-   "comment": "SMB + Service Execution - PsExec / Impacket Style (Composite L2.5) - In validation (3/3 passing)",
+   "comment": "SMB + Service Execution - PsExec / Impacket Style (Composite L2.5) - In validation (5/5 passing)",
    "enabled": true,
    "showSubtechniques": false
   },
@@ -123,7 +123,7 @@
    "techniqueID": "T1543.003",
    "score": 1,
    "color": "#ffb74d",
-   "comment": "SMB + Service Execution - PsExec / Impacket Style (Composite L2.5) - In validation (3/3 passing) | Registry Persistence - Scheduled Task Cache & Service ImagePath (Composite L3) - In validation (3/3 passing)",
+   "comment": "SMB + Service Execution - PsExec / Impacket Style (Composite L2.5) - In validation (5/5 passing) | Registry Persistence - Scheduled Task Cache & Service ImagePath (Composite L3) - In validation (3/3 passing)",
    "enabled": true,
    "showSubtechniques": false
   },
@@ -147,7 +147,7 @@
    "techniqueID": "T1569.002",
    "score": 1,
    "color": "#ffb74d",
-   "comment": "SMB + Service Execution - PsExec / Impacket Style (Composite L2.5) - In validation (3/3 passing)",
+   "comment": "SMB + Service Execution - PsExec / Impacket Style (Composite L2.5) - In validation (5/5 passing)",
    "enabled": true,
    "showSubtechniques": false
   },
