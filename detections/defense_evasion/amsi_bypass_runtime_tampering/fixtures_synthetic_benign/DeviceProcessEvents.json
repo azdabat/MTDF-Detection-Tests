@@ -1,0 +1,40 @@
+[
+ {
+  "Timestamp": "2026-12-01T12:00:00Z",
+  "DeviceName": "LAB-SYNTH-02",
+  "ActionType": "ProcessCreated",
+  "FileName": "powershell.exe",
+  "FolderPath": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+  "ProcessId": 1460,
+  "ProcessCommandLine": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand WwBSAGUAZgBsAGUAYwB0AGkAbwBuAC4AQQBzAHMAZQBtAGIAbAB5AF0AOgA6AEwAbwBhAGQAVwBpAHQAaABQAGEAcgB0AGkAYQBsAE4AYQBtAGUAKAAnAFMAeQBzAHQAZQBtAC4AVwBpAG4AZABvAHcAcwAuAEYAbwByAG0AcwAnACkAIAB8ACAATwB1AHQALQBOAHUAbABsADsAIAAkAGYAPQBbAFMAeQBzAHQAZQBtAC4AVwBpAG4AZABvAHcAcwAuAEYAbwByAG0AcwAuAEYAbwByAG0AXQA7ACAAJABwAD0AJABmAC4ARwBlAHQAVAB5AHAAZQAoACkALgBHAGUAdABGAGkAZQBsAGQAKAAnAGQAZQBmAGEAdQBsAHQASQBjAG8AbgAnACwAWwBSAGUAZgBsAGUAYwB0AGkAbwBuAC4AQgBpAG4AZABpAG4AZwBGAGwAYQBnAHMAXQAnAE4AbwBuAFAAdQBiAGwAaQBjACwAUwB0AGEAdABpAGMAJwApADsAIAAkAHAALgBOAGEAbQBlAA==",
+  "ProcessCreationTime": "2026-12-01T12:00:00Z",
+  "ProcessIntegrityLevel": "System",
+  "AccountDomain": "NT AUTHORITY",
+  "AccountName": "SYSTEM",
+  "InitiatingProcessFileName": "CcmExec.exe",
+  "InitiatingProcessFolderPath": "C:\\Windows\\CCM\\CcmExec.exe",
+  "InitiatingProcessId": 716,
+  "InitiatingProcessCommandLine": "C:\\Windows\\CCM\\CcmExec.exe",
+  "DeviceId": "5ynth0000000000000000000000000000000002",
+  "ReportId": 910001
+ },
+ {
+  "Timestamp": "2026-12-01T12:05:00Z",
+  "DeviceName": "LAB-SYNTH-02",
+  "ActionType": "ProcessCreated",
+  "FileName": "powershell.exe",
+  "FolderPath": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+  "ProcessId": 1460,
+  "ProcessCommandLine": "powershell.exe -NoProfile -Command \"Get-MpComputerStatus | Select-Object AMSIEngineVersion, AntivirusEnabled\"",
+  "ProcessCreationTime": "2026-12-01T12:05:00Z",
+  "ProcessIntegrityLevel": "System",
+  "AccountDomain": "NT AUTHORITY",
+  "AccountName": "SYSTEM",
+  "InitiatingProcessFileName": "explorer.exe",
+  "InitiatingProcessFolderPath": "C:\\Windows\\explorer.exe",
+  "InitiatingProcessId": 716,
+  "InitiatingProcessCommandLine": "C:\\Windows\\explorer.exe",
+  "DeviceId": "5ynth0000000000000000000000000000000002",
+  "ReportId": 910002
+ }
+]

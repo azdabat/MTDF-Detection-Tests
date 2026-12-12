@@ -1,0 +1,150 @@
+// ============================================================================
+// COMPOSITE HUNT (L2): AMSI Bypass & Runtime Inspection Tampering (V4)
+// AUTHOR: Ala Dabat | TACTICS: Defense Evasion, Execution
+// DOCTRINE: Intent-First Minimum Truth -> Contextual Convergence -> Soft-Allow
+// DOCTRINE EXCEPTION (D2/D8): Direct AMSI tampering primitives are scored as
+//   high-intent capability; compensated by managed-parent penalty (-25) and
+//   benign test coverage. Mirror in detection.yml under doctrine_exceptions.
+// MINIMUM TRUTH: a script host whose command line - after decoding -EncodedCommand and removing
+//   quotes, + and backticks - references AMSI internals, or carries a two-step reflection or
+//   memory-patch primitive (resolve + write/protect).
+// STATUS: compile-checked against the Defender schema; not yet run on recorded attacks.
+// ============================================================================
+
+let Lookback = 3650d;   // LAB: production uses 7d
+let MinRiskScore = 75;
+
+let ScriptSubstrates = dynamic([
+    "powershell.exe", "pwsh.exe", "wscript.exe", "cscript.exe", "mshta.exe"
+]);
+
+let Prim_Reflection = dynamic([
+    "gettype", "getfield", "getfields", "getmethod", "setvalue",
+    "nonpublic", "bindingflags", "assembly", "runtimetypehandle"
+]);
+
+let Prim_MemoryPatch = dynamic([
+    "virtualprotect", "writeprocessmemory", "rtlmovememory",
+    "getdelegateforfunctionpointer", "marshal", "getprocaddress", "loadlibrary"
+]);
+
+let Prim_DirectAmsi = dynamic([
+    "amsi", "amsiutils", "amsiscanbuffer", "amsiinitfailed",
+    "amsicontext", "amsisession", "amsiresult"
+]);
+
+let Reinf_Encoding = dynamic([
+    "-enc", "encodedcommand", "frombase64string",
+    "compression", "deflatestream", "gzipstream", "securestring"
+]);
+
+let Reinf_DynamicExec = dynamic([
+    "iex", "invoke-expression", "invoke-command", "icm",
+    "scriptblock", "add-type"
+]);
+
+let WritablePaths = dynamic([
+    "\\users\\public\\", "\\programdata\\", "\\windows\\temp\\", "\\temp\\",
+    "\\appdata\\local\\temp\\", "\\appdata\\roaming\\", "\\perflogs\\", "\\downloads\\"
+]);
+
+let SuspiciousParents = dynamic([
+    "winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe",
+    "mshta.exe", "wscript.exe", "cscript.exe", "rundll32.exe",
+    "regsvr32.exe", "wmiprvse.exe", "services.exe", "cmd.exe"
+]);
+
+let ManagedAutomationParents = dynamic([
+    "ccmexec.exe", "intunemanagementextension.exe", "taniumclient.exe", "pulsesecure.exe"
+]);
+
+DeviceProcessEvents
+| where Timestamp >= ago(Lookback)
+| where FileName in~ (ScriptSubstrates)
+| where isnotempty(ProcessCommandLine)
+| extend EncBlob = extract(@"(?i)\s-e(nc\w*)?\s+([A-Za-z0-9+/=]{20,})", 2, ProcessCommandLine)
+| extend Decoded = replace_regex(tostring(base64_decode_tostring(EncBlob)), @"\x00", "")
+| extend CmdLower = tolower(replace_regex(strcat(ProcessCommandLine, " ", Decoded), @"['""+`]", "")),
+         ParentLower = tolower(InitiatingProcessFileName)
+| extend
+    HasReflection  = iff(CmdLower has_any (Prim_Reflection), 1, 0),
+    HasMemoryPatch = iff(CmdLower has_any (Prim_MemoryPatch), 1, 0),
+    HasDirectAmsi  = iff(CmdLower has_any (Prim_DirectAmsi), 1, 0),
+    HasEncodedFlag = iff(isnotempty(EncBlob), 1, 0)
+| extend
+    ReflectionDepth = iff(CmdLower has "gettype", 1, 0)
+                    + iff(CmdLower has_any ("getfield", "getfields"), 1, 0)
+                    + iff(CmdLower has "setvalue", 1, 0)
+                    + iff(CmdLower has "nonpublic", 1, 0),
+    MemoryDepth     = iff(CmdLower has_any ("virtualprotect", "writeprocessmemory", "rtlmovememory"), 1, 0)
+                    + iff(CmdLower has_any ("getprocaddress", "loadlibrary", "marshal"), 1, 0)
+| where HasDirectAmsi == 1
+     or (HasReflection == 1 and ReflectionDepth >= 2)
+     or (HasMemoryPatch == 1 and MemoryDepth >= 2)
+| extend
+    HasEncoding       = iff(HasEncodedFlag == 1 or CmdLower has_any (Reinf_Encoding), 1, 0),
+    HasDynamicExec    = iff(CmdLower has_any (Reinf_DynamicExec), 1, 0),
+    HasStringMutation = iff(Decoded matches regex @"['""]\s*\+\s*['""]" or CmdLower has_any ("-join", "-replace", "concat") or Decoded matches regex @"(?i)\[char\]\s*\d", 1, 0),
+    HasWritablePath   = iff(CmdLower has_any (WritablePaths), 1, 0),
+    HasSuspParent     = iff(ParentLower in~ (SuspiciousParents), 1, 0),
+    IsManagedParent   = iff(ParentLower in~ (ManagedAutomationParents), 1, 0),
+    IsHiddenWindow    = iff(ProcessCommandLine matches regex @"(?i)\s-w(indowstyle)?\s+(h(idden)?|1)\b|\s-noni|\s-nop", 1, 0)
+| extend
+    BaseScore = case(
+        HasDirectAmsi == 1 and (HasReflection == 1 or HasMemoryPatch == 1), 65,
+        HasMemoryPatch == 1 and MemoryDepth >= 2,                           60,
+        HasReflection == 1 and ReflectionDepth >= 3,                        55,
+        HasDirectAmsi == 1,                                                 55,
+        50
+    ),
+    ReinforcementScore =
+          iff(HasEncoding == 1,       25, 0)
+        + iff(HasDynamicExec == 1,    20, 0)
+        + iff(HasStringMutation == 1, 20, 0)
+        + iff(HasWritablePath == 1,   15, 0)
+        + iff(HasSuspParent == 1,     15, 0)
+        + iff(IsHiddenWindow == 1,    10, 0),
+    SuppressionPenalty = iff(IsManagedParent == 1, -25, 0)
+| extend RiskScore = max_of(BaseScore + ReinforcementScore + SuppressionPenalty, 0)
+| where RiskScore >= MinRiskScore
+| extend
+    BypassMechanism = case(
+        HasMemoryPatch == 1 and HasDirectAmsi == 1,  "AMSI_Memory_Patch_Explicit",
+        HasMemoryPatch == 1,                         "Unmanaged_Memory_Patch_Primitive",
+        HasReflection == 1 and HasDirectAmsi == 1,   "AMSI_Reflection_Field_Tamper",
+        HasReflection == 1 and ReflectionDepth >= 3, "Obfuscated_Reflection_PrivateField_Mutation",
+        "Direct_AMSI_Token_Reference"
+    ),
+    Severity = case(
+        RiskScore >= 110, "CRITICAL",
+        RiskScore >= 85,  "HIGH",
+        "MEDIUM"
+    ),
+    Tactics = "Defense Evasion; Execution"
+| extend
+    HunterDirective = strcat(
+        "ACTION: Triage ", DeviceName, " (", BypassMechanism, ", Score: ", tostring(RiskScore), "). ",
+        "WHY: ", strcat_delim(", ", iff(HasEncoding == 1, "encoded", ""), iff(HasDynamicExec == 1, "dynamic exec", ""),
+            iff(HasStringMutation == 1, "string mutation", ""), iff(HasSuspParent == 1, strcat("parent ", ParentLower), ""),
+            iff(IsHiddenWindow == 1, "hidden window", ""), iff(IsManagedParent == 1, "managed parent (-25)", "")), ". ",
+        "PIVOT: Inspect DeviceName='", DeviceName, "' and AccountName='", AccountName,
+        "' around ", tostring(Timestamp), " across process, script, and network events."
+    )
+| project
+    Timestamp,
+    DeviceId,
+    ReportId,
+    DeviceName,
+    AccountName,
+    InitiatingProcessAccountUpn,
+    Severity,
+    RiskScore,
+    BypassMechanism,
+    FileName,
+    InitiatingProcessFileName,
+    ProcessCommandLine,
+    Decoded,
+    InitiatingProcessCommandLine,
+    Tactics,
+    HunterDirective
+| order by RiskScore desc, Timestamp desc

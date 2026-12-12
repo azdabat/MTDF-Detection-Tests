@@ -1,0 +1,35 @@
+# Detection metadata - source of truth for the generated README in this folder.
+title: AMSI Bypass and Runtime Inspection Tampering (Composite L2)
+author: Ala Dabat
+techniques:
+- T1562.001
+- T1059.001
+- T1027
+minimum_truth: A script host whose command line - after decoding -EncodedCommand and removing quotes, + and backticks
+  - references AMSI internals, or carries a two-step reflection or memory-patch primitive (resolve + write/protect).
+reinforcement: Encoded command (+25); dynamic execution such as IEX (+20); string concatenation or char building in the
+  decoded text (+20); writable path (+15); Office, script-host, WMI, service or cmd parent (+15); hidden or
+  non-interactive window (+10). Scores down (-25) a managed automation parent (SCCM, Intune, Tanium).
+data_sources:
+- DeviceProcessEvents
+platforms:
+- Microsoft Defender XDR Advanced Hunting
+- Microsoft Sentinel (MDE connector)
+production_lookback: 7d
+source_rule: AMSI_Bypass_Runtime_Tampering_V4
+doctrine_exceptions:
+- doctrine: D2/D8
+  where: BaseScore case() and MinRiskScore
+  deviation: The base varies by anchor strength (50-65) instead of a flat 55, and direct AMSI tampering plus a
+    reflection or patch primitive can reach the threshold with little reinforcement.
+  why: AMSI tampering is intent-first - almost nothing legitimate reaches into AMSI internals by reflection or
+    memory patching.
+  compensates: Managed automation parents score -25, and the synthetic benign test (an SCCM-run reflection script and
+    an AMSI status query) must stay silent.
+- doctrine: boundary
+  where: whole rule
+  deviation: Bypasses inside a .ps1 file or a downloaded second stage, and in-memory patching with no command line,
+    are not visible in process telemetry.
+  why: The rule reads the process command line, which is what the kernel records; AMSI and script-block events are
+    switched off by the bypass itself.
+  compensates: Documented as a boundary rather than claimed.

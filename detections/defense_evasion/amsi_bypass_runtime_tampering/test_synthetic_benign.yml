@@ -1,0 +1,9 @@
+name: 'AMSI bypass - SCCM reflection script and a Defender AMSI status check (synthetic benign)'
+rule: 'AMSI_Bypass_Runtime_Tampering_V4.kql'
+fixture: fixtures_synthetic_benign
+technique: 'T1562.001'
+source: 'MTDF synthetic: encoded reflection script run by the SCCM client; Get-MpComputerStatus reading AMSIEngineVersion'
+catches: 'Nothing: legitimate reflection under a managed parent and an AMSI status query must stay silent'
+maturity: experimental
+expect:
+  row_count: 0

@@ -44,6 +44,8 @@ _Last test run: 2026-12-12 12:03 UTC_
 **Precision:** every rule also runs against every *other* recorded capture (12 × 19). Last run: 164 silent · 1 genuine hits · 0 false positives · 0 to review · 40 no data. [Precision matrix](docs/precision.md)
 <!-- PRECISION:END -->
 
+**Lab replay:** the same recordings loaded into a local Defender-shaped ADX and queried by hand, e.g. the [AMSI bypass rule catching Empire's encoded stagers](docs/lab/amsi_bypass_empire_replay.png). CI above is the proof; these are what it looks like.
+
 ## Pipeline
 
 ```mermaid

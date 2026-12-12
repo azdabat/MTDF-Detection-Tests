@@ -1,0 +1,11 @@
+name: 'AMSI bypass - Empire psexec stager (services.exe > cmd.exe) (Empire)'
+rule: 'AMSI_Bypass_Runtime_Tampering_V4.kql'
+fixture: '../../lateral_movement/psexec_smb_service_execution/fixtures'
+technique: 'T1562.001, T1059.001, T1027'
+source: 'OTRF empire_psexec_dcerpc_tcp_svcctl'
+catches: 'Encoded Empire stager that sets amsiInitFailed by reflection, split into concatenated strings'
+maturity: experimental
+expect:
+  must_fire: true
+  contains:
+    - Severity: CRITICAL
