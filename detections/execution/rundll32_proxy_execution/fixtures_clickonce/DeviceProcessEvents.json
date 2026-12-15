@@ -1,0 +1,3 @@
+[
+ {"Timestamp":"2026-12-15T09:10:00.0000000Z","DeviceId":"dev-rundll-010","DeviceName":"DEV-RUNDLL-010","ReportId":1010,"ActionType":"ProcessCreated","FileName":"rundll32.exe","FolderPath":"C:\\Windows\\System32\\rundll32.exe","ProcessId":5101,"ProcessCommandLine":"rundll32.exe dfshim.dll,ShOpenVerbApplication C:\\Temp\\loader.application","InitiatingProcessFileName":"explorer.exe","InitiatingProcessCommandLine":"explorer.exe","InitiatingProcessId":3101,"AccountName":"adabat"}
+]

@@ -57,15 +57,19 @@ DeviceProcessEvents
          ParentLower = tolower(tostring(InitiatingProcessFileName))
 | extend
     P_Comsvcs   = (CmdLower has "comsvcs" and (CmdLower has "minidump" or CmdLower matches regex @"#\s*24\b")) or (CmdLower has "lsass" and CmdLower has "minidump"),
-    P_Inf       = CmdLower has_any ("launchinfsection", "installhinfsection"),
+    P_Inf       = CmdLower has_any ("launchinfsection", "installhinfsection", "setupinfobjectinstallaction"),
     P_Script    = CmdLower has_any ("javascript:", "vbscript:", "mshtml,runhtmlapplication", "mshtml.dll", "scrobj.dll"),
     P_Route     = CmdLower has_any ("routethecall", "shellexec_rundll"),
     P_Remote    = CmdLower has_any ("http://", "https://", "ftp://"),
     P_UNC       = CmdLower contains @"\\",                 // UNC path (CHG-7: POC startswith never matched)
     P_FileProto = CmdLower has "fileprotocolhandler",
+    P_LaunchApp = CmdLower has "launchapplication",          // pcwutl.dll LaunchApplication
+    P_ClickOnce = CmdLower has "shopenverbapplication",      // dfshim.dll ShOpenVerbApplication (ClickOnce)
+    P_OpenURL   = CmdLower has "openurl",                    // url/ieframe/shdocvw OpenURL (lower signal)
+    P_ADS       = CmdLower matches regex @"\.[a-z0-9]{2,4}:[a-z0-9_.]+\s*,",  // module loaded from an alternate data stream
     C_SuspDir   = CmdLower has_any (SuspiciousDirs)
 // [D1] keep only rows carrying a primitive or a suspicious-dir context to score
-| where P_Comsvcs or P_Inf or P_Script or P_Route or P_Remote or P_UNC or P_FileProto or C_SuspDir
+| where P_Comsvcs or P_Inf or P_Script or P_Route or P_Remote or P_UNC or P_FileProto or P_LaunchApp or P_ClickOnce or P_OpenURL or P_ADS or C_SuspDir
 | extend
     Flag_SuspParent = iff(ParentLower in~ (SuspiciousParents), 1, 0),
     Flag_LegitCmd   = iff(CmdLower has_any (LegitCommands), 1, 0)
@@ -77,7 +81,8 @@ DeviceProcessEvents
 | project Timestamp, DeviceId, DeviceName, ReportId, AccountName,
           Cmd = ProcessCommandLine, Parent = InitiatingProcessFileName,
           ParentCmd = InitiatingProcessCommandLine, Pid = ProcessId,
-          P_Comsvcs, P_Inf, P_Script, P_Route, P_Remote, P_UNC, P_FileProto, C_SuspDir,
+          P_Comsvcs, P_Inf, P_Script, P_Route, P_Remote, P_UNC, P_FileProto,
+          P_LaunchApp, P_ClickOnce, P_OpenURL, P_ADS, C_SuspDir,
           Flag_SuspParent, Flag_LegitCmd, CmdHash;
 
 // --- 2) rarity (D5 reinforcement; see note in header) ---
@@ -121,12 +126,14 @@ RundllExec
     Cmd = take_any(Cmd), Parent = take_any(Parent), ParentCmd = take_any(ParentCmd),
     P_Comsvcs = take_any(P_Comsvcs), P_Inf = take_any(P_Inf), P_Script = take_any(P_Script),
     P_Route = take_any(P_Route), P_Remote = take_any(P_Remote), P_UNC = take_any(P_UNC),
-    P_FileProto = take_any(P_FileProto), C_SuspDir = take_any(C_SuspDir),
+    P_FileProto = take_any(P_FileProto),
+    P_LaunchApp = take_any(P_LaunchApp), P_ClickOnce = take_any(P_ClickOnce),
+    P_OpenURL = take_any(P_OpenURL), P_ADS = take_any(P_ADS), C_SuspDir = take_any(C_SuspDir),
     Flag_SuspParent = take_any(Flag_SuspParent), Flag_LegitCmd = take_any(Flag_LegitCmd),
     CmdHostCount = take_any(CmdHostCount)
   by Timestamp, DeviceId, Pid
 // any malicious primitive present? (gates the legit down-score, CHG-7 #5)
-| extend AnyPrimitive = iff(P_Comsvcs or P_Inf or P_Script or P_Route or P_Remote or P_UNC or P_FileProto, 1, 0)
+| extend AnyPrimitive = iff(P_Comsvcs or P_Inf or P_Script or P_Route or P_Remote or P_UNC or P_FileProto or P_LaunchApp or P_ClickOnce or P_OpenURL or P_ADS, 1, 0)
 | extend RawScore = BaseScore
     + iif(P_Comsvcs, 30, 0)                  // comsvcs LSASS minidump (name or #24) - near-conclusive
     + iif(P_Inf, 25, 0)                       // INF-section exec / app-control bypass
@@ -135,6 +142,10 @@ RundllExec
     + iif(P_Remote, 15, 0)                    // http(s)/ftp remote DLL load
     + iif(P_UNC, 15, 0)                       // UNC remote DLL load
     + iif(P_FileProto, 15, 0)                 // url.dll FileProtocolHandler proxy
+    + iif(P_LaunchApp, 20, 0)                 // pcwutl.dll LaunchApplication
+    + iif(P_ClickOnce, 20, 0)                 // dfshim.dll ShOpenVerbApplication (ClickOnce)
+    + iif(P_ADS, 20, 0)                       // module from an alternate data stream
+    + iif(P_OpenURL, 12, 0)                   // url/ieframe/shdocvw OpenURL (lower signal, needs reinforcement)
     + iif(C_SuspDir, 15, 0)                   // [#1] suspicious-directory context
     + iif(Flag_SuspParent == 1, 15, 0)        // Office / script host / shell parent
     + iif(ChildNear == 1, 15, 0)              // rundll32 spawned a shell near execution
@@ -151,9 +162,13 @@ RundllExec
     P_Inf,       "INF-section proxy exec",
     P_Script,    "Script / protocol proxy exec",
     P_Route,     "RouteTheCall / ShellExec LOLBAS",
+    P_ClickOnce, "ClickOnce proxy (dfshim)",
+    P_LaunchApp, "LaunchApplication proxy (pcwutl)",
+    P_ADS,       "DLL load from alternate data stream",
     P_FileProto, "FileProtocolHandler proxy",
     P_UNC,       "Remote UNC DLL load",
     P_Remote,    "Remote HTTP DLL load",
+    P_OpenURL,   "OpenURL proxy",
                  "Suspicious directory context")
 | extend HunterDirective = strcat(
     "ACTION: ", Severity, " rundll32 - ", Category, " | HOST=", DeviceName, " USER=", AccountName,
@@ -169,7 +184,8 @@ RundllExec
     Timestamp, DeviceId, DeviceName, ReportId, AccountName,   // [D9]
     Severity, RiskScore, Category,
     Parent, ParentCmd, Cmd,
-    P_Comsvcs, P_Inf, P_Script, P_Route, P_Remote, P_UNC, P_FileProto, C_SuspDir,
+    P_Comsvcs, P_Inf, P_Script, P_Route, P_Remote, P_UNC, P_FileProto,
+    P_LaunchApp, P_ClickOnce, P_OpenURL, P_ADS, C_SuspDir,
     Flag_SuspParent, ChildNear, ChildProc, NetNear, NetRemoteIP, DllNear, DroppedDll, CmdHostCount,
     HunterDirective
 | order by RiskScore desc, Timestamp desc

@@ -1,0 +1,8 @@
+name: 'OpenURL alone, common across 4 hosts (low-signal primitive must stay below threshold)'
+rule: 'Rundll32_Proxy_Execution_MTDF.kql'
+fixture: fixtures_openurl_silent
+technique: 'T1218.011'
+source: 'MTDF synthetic'
+maturity: experimental
+expect:
+  row_count: 0

@@ -1,0 +1,3 @@
+[
+ {"Timestamp":"2026-12-15T09:14:00.0000000Z","DeviceId":"dev-rundll-012","DeviceName":"DEV-RUNDLL-012","ReportId":1012,"ActionType":"ProcessCreated","FileName":"rundll32.exe","FolderPath":"C:\\Windows\\System32\\rundll32.exe","ProcessId":5121,"ProcessCommandLine":"rundll32.exe C:\\Temp\\notes.txt:payload.dll,DllMain","InitiatingProcessFileName":"explorer.exe","InitiatingProcessCommandLine":"explorer.exe","InitiatingProcessId":3121,"AccountName":"adabat"}
+]

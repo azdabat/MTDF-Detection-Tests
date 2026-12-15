@@ -1,0 +1,10 @@
+name: 'ClickOnce proxy via dfshim ShOpenVerbApplication'
+rule: 'Rundll32_Proxy_Execution_MTDF.kql'
+fixture: fixtures_clickonce
+technique: 'T1218.011'
+source: 'MTDF synthetic'
+maturity: experimental
+expect:
+  must_fire: true
+  contains:
+    - Severity: HIGH
