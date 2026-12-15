@@ -3,25 +3,29 @@
 # Rundll32 Proxy Execution - Behavioural (Composite L2)
 
 **Tactic:** Execution (TA0002) · **ATT&CK:** [T1218.011](https://attack.mitre.org/techniques/T1218/011/) · [T1059.005](https://attack.mitre.org/techniques/T1059/005/) · [T1003.001](https://attack.mitre.org/techniques/T1003/001/) · [T1105](https://attack.mitre.org/techniques/T1105/)  
-**Status:** In validation (7/7 passing)  
+**Status:** In validation (11/11 passing)  
 **Data:** `DeviceProcessEvents`, `DeviceNetworkEvents`, `DeviceFileEvents` · **Platforms:** Microsoft Defender XDR Advanced Hunting, Microsoft Sentinel (MDE connector) · **Production lookback:** 7d  
 **Rule:** [`Rundll32_Proxy_Execution_MTDF.kql`](Rundll32_Proxy_Execution_MTDF.kql) · **Author:** Ala Dabat
 
 ## Minimum truth
 
-> rundll32.exe whose command line carries a malicious execution primitive - script/protocol handler proxy, a remote (UNC/HTTP) DLL load, or a comsvcs.dll MiniDump of LSASS. A suspicious directory alone is context, not the anchor.
+> rundll32.exe whose command line carries a malicious execution primitive - comsvcs.dll MiniDump of LSASS (export name or ordinal #24); INF-section exec (LaunchINFSection / InstallHinfSection / SetupInfObjectInstallAction); script or protocol-handler proxy (javascript:, vbscript:, mshtml RunHTMLApplication, scrobj.dll); RouteTheCall / ShellExec_RunDLL; pcwutl LaunchApplication; dfshim ShOpenVerbApplication (ClickOnce); url.dll FileProtocolHandler; a module loaded from an alternate data stream; a remote DLL load over HTTP(S)/FTP or a UNC path. A suspicious directory or an OpenURL alone is context, not the anchor.
 
 ## Reinforcement
 
-comsvcs LSASS minidump (+30); script/protocol proxy (+25); remote DLL load (+15); suspicious parent (+15); rundll32 spawned a shell (+15); outbound near execution (+10); suspicious DLL dropped near (+10); rare command across estate (+10). Down-scores known-legit rundll usage (-25, on identity, not an exclude) and a command seen on >=50 devices (-15). Base 55, threshold 75.
+comsvcs LSASS minidump (+30); INF-section exec (+25); script/protocol proxy (+25); RouteTheCall/ShellExec (+20); pcwutl LaunchApplication (+20); dfshim ClickOnce (+20); alternate-data-stream load (+20); remote HTTP/FTP load (+15); UNC load (+15); FileProtocolHandler (+15); suspicious directory (+15); suspicious parent (+15); rundll32 spawned a shell (+15); OpenURL (+12, low-signal, needs reinforcement); outbound near execution (+10); suspicious DLL dropped near (+10); rare command across estate (+10). Down-scores known-legit rundll usage (-25, on identity and only when NO primitive is present, not an exclude) and a command seen on >=50 devices (-15). Base 55, threshold 75.
 
 ## Validation against real adversary telemetry
 
 | Test | Implementation | Telemetry | Must catch | Maturity | Last result |
 |---|---|---|---|---|---|
 | [`test.yml`](test.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
+| [`test_ads.yml`](test_ads.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
+| [`test_clickonce.yml`](test_clickonce.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
 | [`test_inf.yml`](test_inf.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
+| [`test_launchapp.yml`](test_launchapp.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
 | [`test_legit_bypass.yml`](test_legit_bypass.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
+| [`test_openurl_silent.yml`](test_openurl_silent.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (0 rows) |
 | [`test_routethecall.yml`](test_routethecall.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
 | [`test_script.yml`](test_script.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
 | [`test_synthetic_benign.yml`](test_synthetic_benign.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (0 rows) |
