@@ -1,5 +1,5 @@
 {
- "run_utc": "2026-12-14 16:31 UTC",
+ "run_utc": "2026-12-15 09:11 UTC",
  "engine": "Kustainer (Azure Data Explorer emulator)",
  "captures": {
   "cmd_bitsadmin_download_psh_script": {
@@ -1269,7 +1269,7 @@
    "rows": 1,
    "sample": [
     {
-     "what": "['vssadmin.exe  create shadow /for=c:', 'reg  save hklm\\\\system c:\\\\windows\\\\temp\\\\system_hive', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds.dit']",
+     "what": "['FileCreated: C:\\\\Windows\\\\Temp\\\\ntds.dit', 'vssadmin.exe  create shadow /for=c:', 'reg  save hklm\\\\system c:\\\\windows\\\\temp\\\\system_hive']",
      "why": "CRITICAL: Volume Shadow Copy created AND ntds.dit accessed. Precursor to offline hash cracking.",
      "score": "150"
     }

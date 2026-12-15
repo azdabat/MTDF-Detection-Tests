@@ -9,11 +9,12 @@ Each detection is anchored on a **minimum truth**: the one observable an attack 
 ## Coverage
 
 <!-- COVERAGE:START -->
-**13 detections** across **6 of 14** ATT&CK tactics · **33** tests passing on recorded adversary telemetry · implementations proven: Covenant, Empire, Native PowerShell, Native cmd, Native schtasks, Synthetic, Sysinternals PsExec  
-_Last test run: 2026-12-14 16:31 UTC_
+**14 detections** across **6 of 14** ATT&CK tactics · **35** tests passing on recorded adversary telemetry · implementations proven: Covenant, Empire, Native PowerShell, Native cmd, Native schtasks, Synthetic, Sysinternals PsExec  
+_Last test run: 2026-12-15 09:10 UTC_
 
 | Tactic | Detection | ATT&CK | Proven against | Status |
 |---|---|---|---|---|
+| Execution (TA0002) | [Rundll32 Proxy Execution - Behavioural](detections/execution/rundll32_proxy_execution) | [T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1059.005](https://attack.mitre.org/techniques/T1059/005/), [T1003.001](https://attack.mitre.org/techniques/T1003/001/), [T1105](https://attack.mitre.org/techniques/T1105/) | Synthetic | In validation (2/2 passing) |
 | Execution (TA0002) | [Scheduled Task Abuse - Rundll-Aware](detections/execution/scheduled_task_abuse) | [T1053.005](https://attack.mitre.org/techniques/T1053/005/), [T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1059.001](https://attack.mitre.org/techniques/T1059/001/) | Empire, Native schtasks | In validation (3/3 passing) |
 | Execution (TA0002) | [PowerShell Download Cradle / Stager - Intent-Gated](detections/execution/powershell_intent_first) | [T1059.001](https://attack.mitre.org/techniques/T1059/001/), [T1105](https://attack.mitre.org/techniques/T1105/) | - | Boundary documented (no passing implementation) |
 | Persistence (TA0003) | [Registry Persistence - LSA / Security Support Providers](detections/persistence/registry_lsa_security_providers) | [T1547.009](https://attack.mitre.org/techniques/T1547/009/), [T1112](https://attack.mitre.org/techniques/T1112/) | Empire | In validation (1/1 passing) |
