@@ -1,5 +1,5 @@
 {
- "run_utc": "2026-12-15 09:11 UTC",
+ "run_utc": "2026-12-15 09:47 UTC",
  "engine": "Kustainer (Azure Data Explorer emulator)",
  "captures": {
   "cmd_bitsadmin_download_psh_script": {
@@ -1205,8 +1205,8 @@
      "score": "110"
     },
     {
-     "what": "['c:\\\\users\\\\wardog\\\\appdata\\\\local\\\\temp\\\\lsass-comsvcs.dmp\\\\lsass-comsvcs.dmp', 'Access by: rundll32.exe']",
-     "why": "['ACTION: MEDIUM LSASS Credential Theft Alert on WORKSTATION5', 'CONTEXT: Techniques Observed: [\"LSASS_Dump_File\",\"Direct_Memory_Access\"]', 'EVIDENCE: [\"c:\\\\\\\\users\\\\\\\\wardog\\\\\\\\appdata\\\\\\\\local\\\\\\\\temp\\\\\\\\lsass-comsvcs.",
+     "what": "['Access by: rundll32.exe', 'c:\\\\users\\\\wardog\\\\appdata\\\\local\\\\temp\\\\lsass-comsvcs.dmp\\\\lsass-comsvcs.dmp']",
+     "why": "['ACTION: MEDIUM LSASS Credential Theft Alert on WORKSTATION5', 'CONTEXT: Techniques Observed: [\"Direct_Memory_Access\",\"LSASS_Dump_File\"]', 'EVIDENCE: [\"Access by: rundll32.exe\",\"c:\\\\\\\\users\\\\\\\\wardog\\\\\\\\appdata\\\\\\\\local",
      "score": "65"
     }
    ]
@@ -1269,7 +1269,7 @@
    "rows": 1,
    "sample": [
     {
-     "what": "['FileCreated: C:\\\\Windows\\\\Temp\\\\ntds.dit', 'vssadmin.exe  create shadow /for=c:', 'reg  save hklm\\\\system c:\\\\windows\\\\temp\\\\system_hive']",
+     "what": "['vssadmin.exe  create shadow /for=c:', 'reg  save hklm\\\\system c:\\\\windows\\\\temp\\\\system_hive', 'FileCreated: C:\\\\Windows\\\\Temp\\\\ntds.dit']",
      "why": "CRITICAL: Volume Shadow Copy created AND ntds.dit accessed. Precursor to offline hash cracking.",
      "score": "150"
     }

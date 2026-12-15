@@ -3,7 +3,7 @@
 # Rundll32 Proxy Execution - Behavioural (Composite L2)
 
 **Tactic:** Execution (TA0002) · **ATT&CK:** [T1218.011](https://attack.mitre.org/techniques/T1218/011/) · [T1059.005](https://attack.mitre.org/techniques/T1059/005/) · [T1003.001](https://attack.mitre.org/techniques/T1003/001/) · [T1105](https://attack.mitre.org/techniques/T1105/)  
-**Status:** In validation (2/2 passing)  
+**Status:** In validation (7/7 passing)  
 **Data:** `DeviceProcessEvents`, `DeviceNetworkEvents`, `DeviceFileEvents` · **Platforms:** Microsoft Defender XDR Advanced Hunting, Microsoft Sentinel (MDE connector) · **Production lookback:** 7d  
 **Rule:** [`Rundll32_Proxy_Execution_MTDF.kql`](Rundll32_Proxy_Execution_MTDF.kql) · **Author:** Ala Dabat
 
@@ -19,8 +19,13 @@ comsvcs LSASS minidump (+30); script/protocol proxy (+25); remote DLL load (+15)
 
 | Test | Implementation | Telemetry | Must catch | Maturity | Last result |
 |---|---|---|---|---|---|
-| [`test.yml`](test.yml) | Synthetic | `MTDF synthetic: rundll32 comsvcs.dll #24 MiniDump of lsass, spawned by powershell` | comsvcs ordinal LSASS dump via rundll32 scores CRITICAL | experimental | Pass (1 rows) |
-| [`test_synthetic_benign.yml`](test_synthetic_benign.yml) | Synthetic | `MTDF synthetic: rundll32 loading a vendor DLL from ProgramData by explorer - context only, no primitive` | Nothing: a suspicious directory alone without reinforcement stays below threshold | experimental | Pass (0 rows) |
+| [`test.yml`](test.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
+| [`test_inf.yml`](test_inf.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
+| [`test_legit_bypass.yml`](test_legit_bypass.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
+| [`test_routethecall.yml`](test_routethecall.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
+| [`test_script.yml`](test_script.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
+| [`test_synthetic_benign.yml`](test_synthetic_benign.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (0 rows) |
+| [`test_unc.yml`](test_unc.yml) | Synthetic | `MTDF synthetic` |  | experimental | Pass (1 rows) |
 
 ## Run it
 
