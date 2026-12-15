@@ -1,0 +1,17 @@
+[
+ {
+  "Timestamp": "2026-12-15T09:03:00.0000000Z",
+  "DeviceId": "dev-rundll-005",
+  "DeviceName": "DEV-RUNDLL-005",
+  "ReportId": 1005,
+  "ActionType": "ProcessCreated",
+  "FileName": "rundll32.exe",
+  "FolderPath": "C:\\Windows\\System32\\rundll32.exe",
+  "ProcessId": 4325,
+  "ProcessCommandLine": "rundll32.exe zipfldr.dll,RouteTheCall C:\\Users\\adabat\\AppData\\Local\\run.exe",
+  "InitiatingProcessFileName": "explorer.exe",
+  "InitiatingProcessCommandLine": "explorer.exe",
+  "InitiatingProcessId": 3325,
+  "AccountName": "adabat"
+ }
+]

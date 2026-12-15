@@ -2,7 +2,7 @@
  {
   "Timestamp": "2026-12-15T09:00:00.0000000Z",
   "DeviceId": "dev-rundll-001",
-  "DeviceName": "WKS-RUNDLL-1",
+  "DeviceName": "DEV-RUNDLL-001",
   "ReportId": 1001,
   "ActionType": "ProcessCreated",
   "FileName": "rundll32.exe",
@@ -10,8 +10,8 @@
   "ProcessId": 4321,
   "ProcessCommandLine": "rundll32.exe comsvcs.dll, #24 640 C:\\Windows\\Temp\\lsass.dmp full",
   "InitiatingProcessFileName": "powershell.exe",
-  "InitiatingProcessCommandLine": "powershell.exe -nop -w hidden -c iex(...)",
-  "InitiatingProcessId": 2222,
+  "InitiatingProcessCommandLine": "powershell.exe",
+  "InitiatingProcessId": 3321,
   "AccountName": "adabat"
  }
 ]

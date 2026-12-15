@@ -1,0 +1,17 @@
+[
+ {
+  "Timestamp": "2026-12-15T09:02:00.0000000Z",
+  "DeviceId": "dev-rundll-004",
+  "DeviceName": "DEV-RUNDLL-004",
+  "ReportId": 1004,
+  "ActionType": "ProcessCreated",
+  "FileName": "rundll32.exe",
+  "FolderPath": "C:\\Windows\\System32\\rundll32.exe",
+  "ProcessId": 4324,
+  "ProcessCommandLine": "rundll32.exe javascript:\"\\..\\mshtml,RunHTMLApplication \";alert(1)",
+  "InitiatingProcessFileName": "winword.exe",
+  "InitiatingProcessCommandLine": "winword.exe",
+  "InitiatingProcessId": 3324,
+  "AccountName": "adabat"
+ }
+]

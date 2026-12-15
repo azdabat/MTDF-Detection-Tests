@@ -9,6 +9,7 @@
 | `build_docs.py` | Generate detection pages, the README coverage table and the ATT&CK Navigator layer from the last run |
 | `promote.py` | Promote experimental tests that passed the last run to stable |
 | `lint_kql.py` | Static checks for the bug classes in [docs/bug-taxonomy.md](../docs/bug-taxonomy.md) |
+| `doctrine_check.py` | Static checks for doctrine D4, D8, D9 and D10, honouring each rule's `doctrine_exceptions`; `--md docs/doctrine.md` writes the [doctrine matrix](../docs/doctrine.md) |
 | `fix_kql.py` | Apply the purely mechanical lint fixes, to copies by default |
 | `new_detection.py` | Scaffold a detection folder: lab-built rule, `detection.yml`, test, fixtures |
 | `lab_build.py` | Widen `ago()` windows so 2019-2020 captures fall inside them; logic untouched |

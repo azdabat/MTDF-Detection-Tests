@@ -1,7 +1,8 @@
 // ============================================================================
 // COMPOSITE (L2): Rundll32 Proxy Execution - Behavioural (MTDF doctrine)
 // Author: Ala Dabat
-// MITRE: T1218.011 (Rundll32), T1059.* (script proxy), T1003.001 (comsvcs LSASS), T1105 (remote load)
+// MITRE: T1218.011 (Rundll32), T1059.* (script proxy), T1003.001 (comsvcs LSASS),
+//        T1105 (remote load), T1218 (INF / LOLBAS proxy)
 // Data:  DeviceProcessEvents (anchor) + DeviceNetworkEvents, DeviceFileEvents (reinforcement)
 // Anchor class: INTENT-FIRST - rundll32.exe is ubiquitous, so the anchor is a
 //   malicious PRIMITIVE on its command line, not the binary running.
@@ -9,43 +10,38 @@
 //
 // MINIMUM TRUTH (D1, intent-first):
 //   rundll32.exe whose command line carries a malicious execution primitive:
+//     - comsvcs.dll MiniDump of LSASS (export name or ordinal #24)
+//     - INF-section exec (advpack LaunchINFSection / setupapi InstallHinfSection)
 //     - script / protocol handler proxy (javascript:, vbscript:, mshtml RunHTMLApplication, scrobj.dll)
-//     - remote DLL load (UNC \\ or http/https/ftp)
-//     - comsvcs.dll MiniDump of LSASS (credential access)
-//   A suspicious directory ALONE is context, not intent - reinforcement here, never the anchor.
+//     - RouteTheCall / ShellExec_RunDLL LOLBAS exec
+//     - remote DLL load over http(s)/ftp, or a UNC path
+//     - url.dll FileProtocolHandler proxy
+//   A suspicious directory ALONE is context (scored, not anchoring).
 //
 // CHANGES FROM POC:
-//   [CHG-1] TimeGenerated -> Timestamp everywhere. The POC used the Sentinel column;
-//           MDE Advanced Hunting / the ADX harness use Timestamp. It would not compile.
-//   [CHG-2] D4: the legit-command allowlist was a hard `where not(... has_any ...)`
-//           exclude on attacker-controlled command-line text - append a legit
-//           control_rundll string and evade. Changed to a -25 down-score on identity.
-//   [CHG-3] Re-based to MTDF: flat base 55 (anchor = a malicious primitive present),
-//           primitive strength + context as reinforcement, threshold 75, clamp 0.
-//           The POC's per-category BaseScore (85/80/60/35) is removed.
-//   [CHG-4] Fan-out fix: the POC joined reinforcement on DeviceId alone, multiplying
-//           each rundll32 row by every net/file/child row on the device. After the
-//           joins we summarise back to one row per execution (max of each near-flag).
+//   [CHG-1] TimeGenerated -> Timestamp everywhere (Sentinel column -> MDE/harness).
+//   [CHG-2] D4: legit-command allowlist hard-exclude -> down-score on identity.
+//   [CHG-3] Re-based to MTDF: flat base 55, threshold 75, clamp 0.
+//   [CHG-4] Fan-out fix: DeviceId reinforcement joins collapsed with a summarise.
 //   [CHG-5] D9 output: Timestamp / DeviceId / ReportId + HunterDirective.
-//   [D5 NOTE] CmdHash prevalence is computed over the detection window for simplicity;
-//           strict D5 wants the baseline to end before the detection window. If this
-//           proves noisy, split the prevalence into a prior window. Flagged, not hidden.
-//   [BOUNDARY] Intent-first anchor: the command-line primitive match is evadable by a
-//           bespoke obfuscator or a renamed rundll32.exe. This is by design - rundll32 is
-//           ubiquitous, so intent is read from content. Robustness comes from the effect
-//           reinforcement (child shell / outbound / DLL drop) and from downstream substrate
-//           rules (LSASS handle, injection, beacon) catching what the content match misses.
-//           Cousins (regsvr32 / mshta / odbcconf) are separate sensors, per the cousin doctrine.
+//   [CHG-6] comsvcs ordinal #24 match (not just the "minidump" string).
+//   [CHG-7] Coverage + scoring hardening (reviewed against 2026 LOLBAS tradecraft):
+//     - new primitives: INF-section (+25), RouteTheCall/ShellExec (+20), FileProtocolHandler (+15).
+//     - UNC load split from http and detected correctly (`contains @"\\"`); the POC's
+//       `startswith "\\\\"` never matched because the command starts with "rundll32.exe".
+//     - suspicious-directory context now scores (+15) instead of only gating the anchor.
+//     - legit-command down-score is GATED to "no malicious primitive present", so an
+//       attacker cannot earn the -25 by appending a legit control_rundll string to a dump.
 // ============================================================================
 
 let Lookback  = 7d;
 let BaseScore = 55;      // [D8]
 let Threshold = 75;      // [D8]
 
-// [D4] down-scored, NOT excluded
+// [D4] down-scored, NOT excluded - and only when no primitive is present (CHG-7)
 let LegitCommands = dynamic([
-  "shell32.dll,control_rundll","printui.dll,printuientry","user32.dll,lockworkstation",
-  "shell32.dll,control_rundll desk.cpl","shell32.dll,control_rundll main.cpl"
+  "shell32.dll,control_rundll", "printui.dll,printuientry", "user32.dll,lockworkstation",
+  "shell32.dll,control_rundll desk.cpl", "shell32.dll,control_rundll main.cpl"
 ]);
 let SuspiciousParents = dynamic(["winword.exe","excel.exe","powerpnt.exe","outlook.exe",
   "powershell.exe","pwsh.exe","cmd.exe","wscript.exe","cscript.exe","mshta.exe","wmic.exe"]);
@@ -60,14 +56,16 @@ DeviceProcessEvents
 | extend CmdLower = tolower(tostring(ProcessCommandLine)),
          ParentLower = tolower(tostring(InitiatingProcessFileName))
 | extend
-    P_Script  = CmdLower has_any ("javascript:", "vbscript:", "mshtml,runhtmlapplication", "mshtml.dll", "scrobj.dll"),
-    P_Remote  = CmdLower startswith "\\\\" or CmdLower has_any ("http://", "https://", "ftp://"),
-    // comsvcs LSASS dump - match the "minidump" export name AND the ordinal form (comsvcs.dll, #24 ...),
-    // which calls the same export by number and carries no "minidump" string. [CHG-6]
-    P_Comsvcs = (CmdLower has "comsvcs" and (CmdLower has "minidump" or CmdLower matches regex @"#\s*24\b")) or (CmdLower has "lsass" and CmdLower has "minidump"),
-    C_SuspDir = CmdLower has_any (SuspiciousDirs)
+    P_Comsvcs   = (CmdLower has "comsvcs" and (CmdLower has "minidump" or CmdLower matches regex @"#\s*24\b")) or (CmdLower has "lsass" and CmdLower has "minidump"),
+    P_Inf       = CmdLower has_any ("launchinfsection", "installhinfsection"),
+    P_Script    = CmdLower has_any ("javascript:", "vbscript:", "mshtml,runhtmlapplication", "mshtml.dll", "scrobj.dll"),
+    P_Route     = CmdLower has_any ("routethecall", "shellexec_rundll"),
+    P_Remote    = CmdLower has_any ("http://", "https://", "ftp://"),
+    P_UNC       = CmdLower contains @"\\",                 // UNC path (CHG-7: POC startswith never matched)
+    P_FileProto = CmdLower has "fileprotocolhandler",
+    C_SuspDir   = CmdLower has_any (SuspiciousDirs)
 // [D1] keep only rows carrying a primitive or a suspicious-dir context to score
-| where P_Script or P_Remote or P_Comsvcs or C_SuspDir
+| where P_Comsvcs or P_Inf or P_Script or P_Route or P_Remote or P_UNC or P_FileProto or C_SuspDir
 | extend
     Flag_SuspParent = iff(ParentLower in~ (SuspiciousParents), 1, 0),
     Flag_LegitCmd   = iff(CmdLower has_any (LegitCommands), 1, 0)
@@ -79,7 +77,8 @@ DeviceProcessEvents
 | project Timestamp, DeviceId, DeviceName, ReportId, AccountName,
           Cmd = ProcessCommandLine, Parent = InitiatingProcessFileName,
           ParentCmd = InitiatingProcessCommandLine, Pid = ProcessId,
-          P_Script, P_Remote, P_Comsvcs, C_SuspDir, Flag_SuspParent, Flag_LegitCmd, CmdHash;
+          P_Comsvcs, P_Inf, P_Script, P_Route, P_Remote, P_UNC, P_FileProto, C_SuspDir,
+          Flag_SuspParent, Flag_LegitCmd, CmdHash;
 
 // --- 2) rarity (D5 reinforcement; see note in header) ---
 let CmdPrev = RundllExec | summarize CmdHostCount = dcount(DeviceId) by CmdHash;
@@ -120,29 +119,42 @@ RundllExec
     ChildProc   = take_anyif(ChildProc, ChildNear == 1),
     DeviceName = take_any(DeviceName), ReportId = take_any(ReportId), AccountName = take_any(AccountName),
     Cmd = take_any(Cmd), Parent = take_any(Parent), ParentCmd = take_any(ParentCmd),
-    P_Script = take_any(P_Script), P_Remote = take_any(P_Remote), P_Comsvcs = take_any(P_Comsvcs),
-    C_SuspDir = take_any(C_SuspDir), Flag_SuspParent = take_any(Flag_SuspParent),
-    Flag_LegitCmd = take_any(Flag_LegitCmd), CmdHostCount = take_any(CmdHostCount)
+    P_Comsvcs = take_any(P_Comsvcs), P_Inf = take_any(P_Inf), P_Script = take_any(P_Script),
+    P_Route = take_any(P_Route), P_Remote = take_any(P_Remote), P_UNC = take_any(P_UNC),
+    P_FileProto = take_any(P_FileProto), C_SuspDir = take_any(C_SuspDir),
+    Flag_SuspParent = take_any(Flag_SuspParent), Flag_LegitCmd = take_any(Flag_LegitCmd),
+    CmdHostCount = take_any(CmdHostCount)
   by Timestamp, DeviceId, Pid
+// any malicious primitive present? (gates the legit down-score, CHG-7 #5)
+| extend AnyPrimitive = iff(P_Comsvcs or P_Inf or P_Script or P_Route or P_Remote or P_UNC or P_FileProto, 1, 0)
 | extend RawScore = BaseScore
-    + iif(P_Comsvcs, 30, 0)              // comsvcs LSASS minidump - near-conclusive primitive
-    + iif(P_Script,  25, 0)              // script / protocol proxy execution
-    + iif(P_Remote,  15, 0)              // remote DLL load
-    + iif(Flag_SuspParent == 1, 15, 0)   // Office / script host / shell parent
-    + iif(ChildNear == 1, 15, 0)         // rundll32 spawned a shell near execution
-    + iif(NetNear == 1, 10, 0)           // outbound near execution
-    + iif(DllNear == 1, 10, 0)           // suspicious DLL dropped near execution
-    + iif(CmdHostCount <= 1, 10, 0)      // [D5] rare command across the estate
-    - iif(Flag_LegitCmd == 1, 25, 0)     // [D4 CHG-2] known-legit rundll usage: down-score, not exclude
-    - iif(CmdHostCount >= 50, 15, 0)     // [D5] widespread => likely legit, down-score
-| extend RiskScore = max_of(RawScore, 0)  // [D8] clamp at 0
+    + iif(P_Comsvcs, 30, 0)                  // comsvcs LSASS minidump (name or #24) - near-conclusive
+    + iif(P_Inf, 25, 0)                       // INF-section exec / app-control bypass
+    + iif(P_Script, 25, 0)                    // script / protocol proxy execution
+    + iif(P_Route, 20, 0)                     // RouteTheCall / ShellExec_RunDLL LOLBAS exec
+    + iif(P_Remote, 15, 0)                    // http(s)/ftp remote DLL load
+    + iif(P_UNC, 15, 0)                       // UNC remote DLL load
+    + iif(P_FileProto, 15, 0)                 // url.dll FileProtocolHandler proxy
+    + iif(C_SuspDir, 15, 0)                   // [#1] suspicious-directory context
+    + iif(Flag_SuspParent == 1, 15, 0)        // Office / script host / shell parent
+    + iif(ChildNear == 1, 15, 0)              // rundll32 spawned a shell near execution
+    + iif(NetNear == 1, 10, 0)                // outbound near execution
+    + iif(DllNear == 1, 10, 0)                // suspicious DLL dropped near execution
+    + iif(CmdHostCount <= 1, 10, 0)           // [D5] rare command across the estate
+    - iif(Flag_LegitCmd == 1 and AnyPrimitive == 0, 25, 0)  // [#5] legit discount only when no primitive
+    - iif(CmdHostCount >= 50, 15, 0)          // [D5] widespread => likely legit
+| extend RiskScore = max_of(RawScore, 0)      // [D8] clamp at 0
 | where RiskScore >= Threshold
 | extend Severity = iff(RiskScore >= 95, "CRITICAL", "HIGH")
 | extend Category = case(
-    P_Comsvcs, "LSASS dump via comsvcs",
-    P_Script,  "Script / protocol proxy exec",
-    P_Remote,  "Remote UNC / HTTP DLL load",
-               "Suspicious directory context")
+    P_Comsvcs,   "LSASS dump via comsvcs",
+    P_Inf,       "INF-section proxy exec",
+    P_Script,    "Script / protocol proxy exec",
+    P_Route,     "RouteTheCall / ShellExec LOLBAS",
+    P_FileProto, "FileProtocolHandler proxy",
+    P_UNC,       "Remote UNC DLL load",
+    P_Remote,    "Remote HTTP DLL load",
+                 "Suspicious directory context")
 | extend HunterDirective = strcat(
     "ACTION: ", Severity, " rundll32 - ", Category, " | HOST=", DeviceName, " USER=", AccountName,
     " | parent ", Parent,
@@ -157,7 +169,7 @@ RundllExec
     Timestamp, DeviceId, DeviceName, ReportId, AccountName,   // [D9]
     Severity, RiskScore, Category,
     Parent, ParentCmd, Cmd,
-    P_Comsvcs, P_Script, P_Remote, C_SuspDir,
+    P_Comsvcs, P_Inf, P_Script, P_Route, P_Remote, P_UNC, P_FileProto, C_SuspDir,
     Flag_SuspParent, ChildNear, ChildProc, NetNear, NetRemoteIP, DllNear, DroppedDll, CmdHostCount,
     HunterDirective
 | order by RiskScore desc, Timestamp desc

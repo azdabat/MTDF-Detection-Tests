@@ -1,0 +1,17 @@
+[
+ {
+  "Timestamp": "2026-12-15T09:04:00.0000000Z",
+  "DeviceId": "dev-rundll-006",
+  "DeviceName": "DEV-RUNDLL-006",
+  "ReportId": 1006,
+  "ActionType": "ProcessCreated",
+  "FileName": "rundll32.exe",
+  "FolderPath": "C:\\Windows\\System32\\rundll32.exe",
+  "ProcessId": 4326,
+  "ProcessCommandLine": "rundll32.exe \\\\192.168.5.9\\tools\\helper.dll,Start",
+  "InitiatingProcessFileName": "explorer.exe",
+  "InitiatingProcessCommandLine": "explorer.exe",
+  "InitiatingProcessId": 3326,
+  "AccountName": "adabat"
+ }
+]
