@@ -1,0 +1,32 @@
+# Detection metadata - source of truth for the generated README in this folder.
+title: Rundll32 Proxy Execution - Behavioural (Composite L2)
+author: Ala Dabat
+techniques:
+- T1218.011
+- T1059.005
+- T1003.001
+- T1105
+minimum_truth: rundll32.exe whose command line carries a malicious execution primitive - script/protocol
+  handler proxy, a remote (UNC/HTTP) DLL load, or a comsvcs.dll MiniDump of LSASS. A suspicious directory
+  alone is context, not the anchor.
+reinforcement: comsvcs LSASS minidump (+30); script/protocol proxy (+25); remote DLL load (+15); suspicious
+  parent (+15); rundll32 spawned a shell (+15); outbound near execution (+10); suspicious DLL dropped near (+10);
+  rare command across estate (+10). Down-scores known-legit rundll usage (-25, on identity, not an exclude) and
+  a command seen on >=50 devices (-15). Base 55, threshold 75.
+data_sources:
+- DeviceProcessEvents
+- DeviceNetworkEvents
+- DeviceFileEvents
+platforms:
+- Microsoft Defender XDR Advanced Hunting
+- Microsoft Sentinel (MDE connector)
+production_lookback: 7d
+source_rule: Rundll32_Proxy_Execution_MTDF
+doctrine_exceptions:
+- doctrine: D5
+  where: CmdHash prevalence
+  deviation: Prevalence is computed over the detection window, not a baseline window that ends before it.
+  why: Single-pass simplicity; rundll32 command variety is high, so same-window prevalence is a reasonable
+    first approximation.
+  compensates: Prevalence is only a +/- reinforcement, never the anchor. If it proves noisy, split it into a
+    prior baseline window.

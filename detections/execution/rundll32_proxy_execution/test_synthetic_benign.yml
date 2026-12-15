@@ -1,0 +1,9 @@
+name: 'Rundll32 legit DLL load from ProgramData, no primitive (synthetic benign)'
+rule: 'Rundll32_Proxy_Execution_MTDF.kql'
+fixture: fixtures_synthetic_benign
+technique: 'T1218.011'
+source: 'MTDF synthetic: rundll32 loading a vendor DLL from ProgramData by explorer - context only, no primitive'
+catches: 'Nothing: a suspicious directory alone without reinforcement stays below threshold'
+maturity: experimental
+expect:
+  row_count: 0

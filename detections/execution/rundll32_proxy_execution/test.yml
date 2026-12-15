@@ -1,0 +1,11 @@
+name: 'Rundll32 comsvcs LSASS dump via ordinal #24 (synthetic)'
+rule: 'Rundll32_Proxy_Execution_MTDF.kql'
+fixture: fixtures
+technique: 'T1218.011, T1003.001'
+source: 'MTDF synthetic: rundll32 comsvcs.dll #24 MiniDump of lsass, spawned by powershell'
+catches: 'comsvcs ordinal LSASS dump via rundll32 scores CRITICAL'
+maturity: experimental
+expect:
+  must_fire: true
+  contains:
+    - Severity: CRITICAL
