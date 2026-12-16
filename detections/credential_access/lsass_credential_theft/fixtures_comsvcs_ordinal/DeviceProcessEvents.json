@@ -1,0 +1,3 @@
+[
+ {"Timestamp":"2026-12-16T05:30:00.0000000Z","DeviceId":"dev-lsass-ord-1","DeviceName":"WS-ORD-1","ReportId":2001,"ActionType":"ProcessCreated","FileName":"rundll32.exe","FolderPath":"C:\\Windows\\System32\\rundll32.exe","ProcessId":6001,"ProcessCommandLine":"rundll32.exe C:\\Windows\\System32\\comsvcs.dll, #24 652 C:\\Temp\\out.bin full","InitiatingProcessFileName":"cmd.exe","InitiatingProcessCommandLine":"cmd.exe /c dump","InitiatingProcessId":5001,"AccountName":"adabat"}
+]

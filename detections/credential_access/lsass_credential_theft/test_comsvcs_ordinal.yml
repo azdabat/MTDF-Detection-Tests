@@ -1,0 +1,10 @@
+name: LSASS dump via comsvcs ORDINAL #24 (no minidump string)
+rule: COMPOSITE_L3_LSASS_CREDENTIAL_THEFT_MASTER.kql
+fixture: fixtures_comsvcs_ordinal
+technique: T1003.001
+source: MTDF synthetic
+maturity: experimental
+expect:
+  must_fire: true
+  contains:
+    - Severity: ["CRITICAL"]

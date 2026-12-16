@@ -1,0 +1,3 @@
+[
+ {"Timestamp":"2026-12-16T05:34:00.0000000Z","DeviceId":"dev-lsass-mask-1","DeviceName":"WS-MASK-1","ReportId":2003,"ActionType":"OpenProcessApiCall","FileName":"lsass.exe","FolderPath":"C:\\Windows\\System32\\lsass.exe","InitiatingProcessFileName":"defrag_helper.exe","InitiatingProcessFolderPath":"C:\\Users\\Public\\defrag_helper.exe","InitiatingProcessId":5003,"InitiatingProcessAccountName":"adabat","AdditionalFields":"{\"GrantedAccess\": \"0x1410\", \"TargetProcessId\": \"652\"}"}
+]

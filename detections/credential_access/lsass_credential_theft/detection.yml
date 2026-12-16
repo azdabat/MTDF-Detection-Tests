@@ -4,9 +4,20 @@ author: Ala Dabat
 techniques:
 - T1003.001
 - T1003.002
-minimum_truth: 'LSASS memory is touched or dumped: a dump command (comsvcs MiniDump, a known dumping tool), an LSASS
-  dump file written, or a process handle opened on lsass.exe.'
-reinforcement: Multiple independent signals converging on the same host and account; LOLBin (comsvcs) usage.
+minimum_truth: >-
+  LSASS memory is touched or dumped by dump-grade intent: a dump command (comsvcs MiniDump by name OR
+  ordinal #24 / #65560, or a known dumping tool with an lsass/dump keyword); an LSASS dump file written to
+  a staging path; or - effect-based, so a renamed tool cannot evade - a ReadProcessMemory of lsass.exe or
+  an OpenProcess handle to lsass.exe with a dump-grade GrantedAccess mask. Benign low-mask handle opens are
+  dropped, not scored.
+reinforcement: >-
+  Convergence of two or more DISTINCT signal types (process / file / API) on the same host and account
+  (+15); comsvcs LOLBin usage (+20). Base scores: comsvcs 90, known tool 75, memory-read/dump-grade handle
+  60, explicit lsass.dmp 60, generic keyword 40. Threshold 60.
+known_blind_spots: >-
+  Not closable in Advanced Hunting KQL (EDR behavioural-engine / ETW-TI territory): pure direct-syscall
+  dumping with no file and no logged Win32 API call (nanodump / NativeDump / ShadowDumper); SilentProcessExit
+  (registry) and SSP registry loading are separate DeviceRegistryEvents sensors, out of scope for this rule.
 data_sources:
 - DeviceProcessEvents
 - DeviceFileEvents

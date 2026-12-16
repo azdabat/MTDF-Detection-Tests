@@ -1,0 +1,10 @@
+name: LSASS in-memory read via ReadProcessMemoryApiCall by renamed tool (fileless)
+rule: COMPOSITE_L3_LSASS_CREDENTIAL_THEFT_MASTER.kql
+fixture: fixtures_readprocessmemory
+technique: T1003.001
+source: MTDF synthetic
+maturity: experimental
+expect:
+  must_fire: true
+  contains:
+    - Severity: ["MEDIUM"]

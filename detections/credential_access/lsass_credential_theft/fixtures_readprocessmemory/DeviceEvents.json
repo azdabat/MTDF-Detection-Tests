@@ -1,0 +1,3 @@
+[
+ {"Timestamp":"2026-12-16T05:32:00.0000000Z","DeviceId":"dev-lsass-rpm-1","DeviceName":"WS-RPM-1","ReportId":2002,"ActionType":"ReadProcessMemoryApiCall","FileName":"lsass.exe","FolderPath":"C:\\Windows\\System32\\lsass.exe","InitiatingProcessFileName":"svc_update.exe","InitiatingProcessFolderPath":"C:\\Users\\Public\\svc_update.exe","InitiatingProcessId":5002,"InitiatingProcessAccountName":"adabat","AdditionalFields":"{}"}
+]

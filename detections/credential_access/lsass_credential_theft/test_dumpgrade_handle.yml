@@ -1,0 +1,10 @@
+name: LSASS dump-grade handle (0x1410) by renamed tool - effect-based, survives rename
+rule: COMPOSITE_L3_LSASS_CREDENTIAL_THEFT_MASTER.kql
+fixture: fixtures_dumpgrade_handle
+technique: T1003.001
+source: MTDF synthetic
+maturity: experimental
+expect:
+  must_fire: true
+  contains:
+    - Severity: ["MEDIUM"]
