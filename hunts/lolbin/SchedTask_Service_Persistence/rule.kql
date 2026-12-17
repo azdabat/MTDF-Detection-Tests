@@ -1,0 +1,57 @@
+// ============================================================================
+// LOLBin Hunt: Scheduled Task / Service / Registry Persistence
+// Binaries: schtasks.exe, at.exe, sc.exe, reg.exe, wmic.exe, powershell.exe, cmd.exe
+// MITRE: T1053.005, T1543.003, T1547.001
+// Bar: HUNT - broad, analyst-triaged (see pack README).
+// Notes: Covers “create /tn”, “sc create”, “reg add”, WMI persistence-ish usage.
+// ============================================================================
+
+let lookback = 7d;
+
+let TargetProcs = dynamic(["schtasks.exe","at.exe","sc.exe","reg.exe","wmic.exe","powershell.exe","cmd.exe"]);
+let SuspiciousParents = dynamic(["winword.exe","excel.exe","outlook.exe","wscript.exe","cscript.exe","mshta.exe"]);
+let SuspiciousDirs = dynamic(["\\Users\\Public","\\ProgramData","\\Windows\\Temp","\\Temp","\\Downloads","\\AppData\\Local\\Temp","\\AppData\\Roaming"]);
+
+DeviceProcessEvents
+| where Timestamp > ago(lookback)
+| where FileName in~ (TargetProcs)
+| where ProcessCommandLine has_any (
+    // schtasks
+    "/create","/tn","/tr","/sc","/ru","/rp","/f",
+    // at
+    "/interactive","/every",
+    // sc
+    "create","binpath=","start=","obj=",
+    // reg persistence
+    "reg add","\\run","\\runonce","\\image file execution options","\\services",
+    // wmic process spawn / persistence-adjacent
+    "process call create","/node:","startup","service",
+    // powershell/cmd often used to stage persistence
+    "scheduledtasks","new-scheduledtask","register-scheduledtask"
+)
+| extend
+    HasNet = ProcessCommandLine matches regex @"(?i)(http[s]?://|ftp://)",
+    HasScript = ProcessCommandLine has_any ("-enc","frombase64string","iex"),
+    BadDLLPath = ProcessCommandLine has ".dll" and ProcessCommandLine has_any (SuspiciousDirs),
+    WeirdExport = bool(false),
+    BadParent = InitiatingProcessFileName in~ (SuspiciousParents),
+    IsDownloader = bool(false),
+    IsPersistence = true
+| extend RiskScore =
+    0
+    + iif(HasNet or IsDownloader, 60, 0)
+    + iif(HasScript, 50, 0)
+    + iif(BadDLLPath, 30, 0)
+    + iif(WeirdExport, 20, 0)
+    + iif(BadParent, 20, 0)
+    + iif(IsPersistence, 40, 0)
+| where RiskScore >= 50
+| extend Hunter_Directive = case(
+    IsPersistence, "HIGH: Task/Service/Registry persistence attempt via LOLBIN",
+    HasScript, "HIGH: Persistence attempt with encoded/script staging",
+    BadParent, "MEDIUM: Persistence initiated by suspicious parent",
+    "Suspicious persistence activity"
+)
+| summarize Count=count(), MaxRisk=max(RiskScore), SampleCLI=any(ProcessCommandLine)
+    by DeviceName, FileName, Hunter_Directive
+| where not(Count > 20 and MaxRisk < 70)

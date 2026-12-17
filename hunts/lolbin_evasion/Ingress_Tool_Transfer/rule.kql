@@ -1,0 +1,63 @@
+// ============================================================================
+// LOLBin Evasion Hunt: Ingress Tool Transfer
+// MITRE: T1105 (evasion-aware: renamed-binary / obfuscation / path-trick variants)
+// Bar: HUNT - broad, analyst-triaged (see pack README).
+// ============================================================================
+
+let lookback = 7d;
+
+let TargetProcs = dynamic(["certutil.exe","bitsadmin.exe","curl.exe","wget.exe","ftp.exe","tftp.exe","powershell.exe"]);
+let SuspiciousParents = dynamic(["cmd.exe","winword.exe","excel.exe","outlook.exe","wscript.exe","cscript.exe","mshta.exe"]);
+let SuspiciousDirs = dynamic(["\\Users\\Public","\\ProgramData","\\Windows\\Temp","\\Temp","\\Downloads","\\AppData\\Local\\Temp","\\AppData\\Roaming"]);
+
+DeviceProcessEvents
+| where Timestamp > ago(lookback)
+| extend FileLower = tolower(FileName)
+| extend OrigLower = tolower(tostring(column_ifexists("ProcessVersionInfoOriginalFileName","")))
+| extend HasOrig = isnotempty(OrigLower)
+| where FileLower in~ (TargetProcs) or (HasOrig and OrigLower in~ (TargetProcs))
+| where ProcessCommandLine has_any (
+    "http","https","ftp",
+    "-urlcache","-split","-f","decode","encode",
+    "/transfer","/addfile","/setnotifycmdline","/resume",
+    " -o "," --output "," -OutFile ","--remote-name",
+    "invoke-webrequest","iwr","invoke-restmethod","irm","downloadstring","new-object net.webclient"
+)
+| extend HasNet = ProcessCommandLine matches regex @"(?i)(http[s]?://|ftp://)"
+| extend
+    IsMasqueraded = HasOrig and FileLower != OrigLower,
+    HasScript = ProcessCommandLine has_any ("downloadstring","iex","-enc","frombase64string"),
+    BadDLLPath = ProcessCommandLine has ".dll" and ProcessCommandLine has_any (SuspiciousDirs),
+    WeirdExport = bool(false),
+    BadParent = InitiatingProcessFileName in~ (SuspiciousParents),
+    IsDownloader = HasNet,
+    IsPersistence = bool(false)
+| extend IsObfuscated = (
+       ProcessCommandLine has "^"
+    or ProcessCommandLine matches regex @"%[^%]{0,40}:~"
+    or ProcessCommandLine matches regex @"![A-Za-z_][A-Za-z0-9_]{0,40}!"
+    or ProcessCommandLine matches regex @"[A-Za-z]""[A-Za-z]"
+    or ProcessCommandLine matches regex @"\s{6,}"
+    )
+| extend RiskScore =
+    0
+    + iif(IsObfuscated, 35, 0)   // cmdline obfuscation (reinforcement, converges)
+    + iif(IsMasqueraded, 50, 0)
+    + iif(HasNet or IsDownloader, 60, 0)
+    + iif(HasScript, 50, 0)
+    + iif(BadDLLPath, 30, 0)
+    + iif(WeirdExport, 20, 0)
+    + iif(BadParent, 20, 0)
+    + iif(IsPersistence, 40, 0)
+| where RiskScore >= 50
+| extend Hunter_Directive = case(
+    IsObfuscated, "HIGH: Obfuscated command line on LOLBIN (caret / env-var / quote-split / padding) - likely evasion",
+    IsMasqueraded, "CRITICAL: Masqueraded downloader LOLBIN (OriginalFileName mismatch)",
+    HasNet or IsDownloader, "CRITICAL: Ingress tool transfer via LOLBIN downloader",
+    HasScript, "HIGH: Download + immediate execution pattern (cradle/encoded/script)",
+    BadParent, "MEDIUM: Downloader spawned by suspicious parent",
+    "Suspicious downloader activity"
+)
+| summarize Count=count(), MaxRisk=max(RiskScore), SampleCLI=any(ProcessCommandLine)
+    by DeviceName, FileName, Hunter_Directive
+| where not(Count > 20 and MaxRisk < 70)

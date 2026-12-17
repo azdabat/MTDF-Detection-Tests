@@ -1,0 +1,52 @@
+// ============================================================================
+// LOLBin Hunt: .NET Build/Compile Execution + PCWRun
+// Binaries: msbuild.exe, csc.exe, csi.exe, ieexec.exe, installutil.exe, regasm.exe, pcwrun.exe
+// MITRE: T1127.001, T1218
+// Bar: HUNT - broad, analyst-triaged (see pack README).
+// ============================================================================
+
+let lookback = 7d;
+
+let TargetProcs = dynamic(["msbuild.exe","csc.exe","csi.exe","ieexec.exe","installutil.exe","regasm.exe","pcwrun.exe"]);
+let SuspiciousParents = dynamic(["cmd.exe","powershell.exe","pwsh.exe","wscript.exe","cscript.exe","winword.exe","excel.exe","outlook.exe","mshta.exe"]);
+let SuspiciousDirs = dynamic(["\\Users\\Public","\\ProgramData","\\Windows\\Temp","\\Temp","\\Downloads","\\AppData\\Local\\Temp","\\AppData\\Roaming"]);
+
+DeviceProcessEvents
+| where Timestamp > ago(lookback)
+| where FileName in~ (TargetProcs)
+| where ProcessCommandLine has_any (
+    ".csproj",".vbproj",".proj",".targets","/t:","/p:","/m",
+    "-target:","-reference:","-r:","/unsafe","/platform","-out:",
+    ".csx","-script",
+    ".application",".manifest",
+    "/u","uninstall","/logfile=","/logtoconsole","codebase","/tlb",
+    " -s "
+)
+| extend HasNet = ProcessCommandLine matches regex @"(?i)(http[s]?://|ftp://)"
+| extend HasScript = ProcessCommandLine has_any ("-enc","frombase64string","iex","downloadstring")
+| extend BadDLLPath = (ProcessCommandLine has ".dll" or ProcessCommandLine has ".cpl") and ProcessCommandLine has_any (SuspiciousDirs)
+| extend WeirdExport = bool(false)
+| extend BadParent = InitiatingProcessFileName in~ (SuspiciousParents)
+| extend PcwRunBroker = FileName =~ "pcwrun.exe" and ProcessCommandLine has " -s "
+| extend IsDownloader = (FileName =~ "ieexec.exe" and HasNet)
+| extend IsPersistence = bool(false)
+| extend RiskScore =
+    0
+    + iif(HasNet or IsDownloader, 60, 0)
+    + iif(HasScript, 50, 0)
+    + iif(BadDLLPath, 30, 0)
+    + iif(WeirdExport, 20, 0)
+    + iif(BadParent, 20, 0)
+    + iif(PcwRunBroker, 60, 0)
+| where RiskScore >= 50
+| extend Hunter_Directive = case(
+    PcwRunBroker, "CRITICAL: PCWRun execution broker (-s ...) — validate child target immediately",
+    HasNet or IsDownloader, "CRITICAL: Remote execution / build execution via .NET toolchain",
+    HasScript, "HIGH: Script/encoded execution via .NET toolchain",
+    BadDLLPath, "MEDIUM-HIGH: DLL/Artifact referenced from suspicious directory",
+    BadParent, "MEDIUM: .NET execution spawned by suspicious parent",
+    "Suspicious .NET toolchain activity"
+)
+| summarize Count=count(), MaxRisk=max(RiskScore), SampleCLI=any(ProcessCommandLine)
+    by DeviceName, FileName, Hunter_Directive
+| where not(Count > 20 and MaxRisk < 70)

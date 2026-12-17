@@ -268,6 +268,20 @@ def _match(row, spec):
     return True
 
 
+def _scored(rows, spec):
+    """Hunt score check. spec: {match: {...}, min_risk: N} and/or {match: {...}, max_risk: N}.
+    Uses the highest MaxRisk among rows matching `match`. Returns a failure string or None."""
+    hit = [r for r in rows if _match(r, spec.get("match", {}))]
+    if not hit:
+        return f"no row matched {spec.get('match')} for score check"
+    top = max(float(r.get("MaxRisk") or 0) for r in hit)
+    if "min_risk" in spec and top < spec["min_risk"]:
+        return f"{spec['match']} MaxRisk {top:g} < min_risk {spec['min_risk']}"
+    if "max_risk" in spec and top > spec["max_risk"]:
+        return f"{spec['match']} MaxRisk {top:g} > max_risk {spec['max_risk']}"
+    return None
+
+
 def evaluate(rows, expect):
     """Return list of failure strings ([] == pass)."""
     fails = []
@@ -286,6 +300,10 @@ def evaluate(rows, expect):
     for spec in expect.get("not_contains", []):
         if any(_match(r, spec) for r in rows):
             fails.append(f"a row matched forbidden {spec}")
+    for spec in expect.get("scored", []):
+        err = _scored(rows, spec)
+        if err:
+            fails.append(err)
     for col in expect.get("columns", []):
         if rows and col not in rows[0]:
             fails.append(f"expected output column '{col}' missing")
