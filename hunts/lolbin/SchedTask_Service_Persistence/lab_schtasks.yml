@@ -1,0 +1,10 @@
+name: 'Scheduled task hunt: schtasks create via cmd (lab 2026-12-17)'
+kind: hunt
+rule: LOLBin_SchedTask_Service_Persistence_Hunt.kql
+fixture: ../../lab_batch2
+technique: T1053.005
+source: 'T1053.005 tests (schtasks /create onlogon and onstart, then /delete), lab VM, atomic_batch2'
+maturity: experimental
+expect:
+  contains:
+    - {FileName: schtasks.exe, Hunter_Directive: "HIGH: Task/Service/Registry persistence attempt via LOLBIN"}

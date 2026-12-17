@@ -1,0 +1,13 @@
+name: 'Evasion ransomware hunt: renamed vssadmin (svc.exe) plus shadow deletion (lab 2026-12-17)'
+kind: hunt
+rule: LOLBin_Evasion_Ransomware_Defense_Evasion_Hunt.kql
+fixture: ../../lab_batch2
+technique: T1490
+source: 'T1490 test 1 plus masquerade (vssadmin copied to svc.exe), lab VM, atomic_batch2'
+maturity: experimental
+expect:
+  contains:
+    - {FileName: vssadmin.exe, Hunter_Directive: "CRITICAL: Shadow copy deletion (ransomware recovery inhibition)"}
+    - {FileName: svc.exe, Hunter_Directive: "CRITICAL: Masqueraded defense-evasion LOLBIN (OriginalFileName mismatch)"}
+  scored:
+    - {match: {FileName: svc.exe}, min_risk: 100}

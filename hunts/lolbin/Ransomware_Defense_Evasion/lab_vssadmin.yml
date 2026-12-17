@@ -1,0 +1,12 @@
+name: 'Ransomware hunt: vssadmin shadow deletion (lab 2026-12-17)'
+kind: hunt
+rule: LOLBin_Ransomware_Defense_Evasion_Hunt.kql
+fixture: ../../lab_batch2
+technique: T1490
+source: 'Atomic T1490 test 1, lab VM, atomic_batch2'
+maturity: experimental
+expect:
+  contains:
+    - {FileName: vssadmin.exe, Hunter_Directive: "CRITICAL: Shadow copy deletion (ransomware recovery inhibition)"}
+  not_contains:
+    - {FileName: svc.exe}

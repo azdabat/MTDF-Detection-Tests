@@ -1,0 +1,12 @@
+name: 'Script proxy hunt: regsvr32 scriptlet and mshta local HTA (lab 2026-12-17)'
+kind: hunt
+rule: LOLBin_Script_Proxy_Exec_Hunt.kql
+fixture: ../../lab_batch2
+technique: T1218.010
+source: 'T1218.010 test 1 (regsvr32 /i scrobj.dll) and T1218.005 test 1 (mshta local .hta), lab VM, atomic_batch2'
+maturity: experimental
+# Expected to FAIL today on mshta: a local .hta run from the Startup folder has no score component.
+expect:
+  contains:
+    - {FileName: regsvr32.exe, Hunter_Directive: "HIGH: Script/scriptlet execution via LOLBIN"}
+    - {FileName: mshta.exe}

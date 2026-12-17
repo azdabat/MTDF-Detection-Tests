@@ -1,0 +1,11 @@
+name: 'DotNet hunt: MSBuild running a csproj with an inline task (lab 2026-12-17)'
+kind: hunt
+rule: LOLBin_DotNet_Build_Compile_Exec_Hunt.kql
+fixture: ../../lab_batch2
+technique: T1127.001
+source: 'T1127.001 test 1 (MSBuild inline C# task), lab VM, atomic_batch2'
+maturity: experimental
+# Expected to FAIL today: parent cmd.exe adds 20 only, which stays under the 50 cut-off.
+expect:
+  contains:
+    - {FileName: MSBuild.exe}

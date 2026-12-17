@@ -14,7 +14,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--hunt-repo", required=True)
     args = ap.parse_args()
-    manifest = yaml.safe_load(open(os.path.join(ROOT, "hunts", "manifest.yml"), encoding="utf-8")) or []
+    manifest = yaml.safe_load(open(os.path.join(ROOT, "tools", "hunt_manifest.yml"), encoding="utf-8")) or []
     bad = 0
     for entry in manifest:
         copy = os.path.join(ROOT, "hunts", entry["copy"])

@@ -1,0 +1,20 @@
+# Tested copies of hunt-grade rules. Each copy must equal its source in azdabat/Threat-Hunting-Queries.
+# Checked by tools/hunt_sync_check.py --hunt-repo <path>
+- copy: lolbin/Script_Proxy_Exec/LOLBin_Script_Proxy_Exec_Hunt.kql
+  source: lolbin/LOLBin_Script_Proxy_Exec_Hunt.kql
+- copy: lolbin/Ingress_Tool_Transfer/LOLBin_Ingress_Tool_Transfer_Hunt.kql
+  source: lolbin/LOLBin_Ingress_Tool_Transfer_Hunt.kql
+- copy: lolbin/Ransomware_Defense_Evasion/LOLBin_Ransomware_Defense_Evasion_Hunt.kql
+  source: lolbin/LOLBin_Ransomware_Defense_Evasion_Hunt.kql
+- copy: lolbin/SchedTask_Service_Persistence/LOLBin_SchedTask_Service_Persistence_Hunt.kql
+  source: lolbin/LOLBin_SchedTask_Service_Persistence_Hunt.kql
+- copy: lolbin/Remote_Exec_WMIC_XSL/LOLBin_Remote_Exec_WMIC_XSL_Hunt.kql
+  source: lolbin/LOLBin_Remote_Exec_WMIC_XSL_Hunt.kql
+- copy: lolbin/DotNet_Build_Compile_Exec/LOLBin_DotNet_Build_Compile_Exec_Hunt.kql
+  source: lolbin/LOLBin_DotNet_Build_Compile_Exec_Hunt.kql
+- copy: lolbin_evasion/Script_Proxy_Exec/LOLBin_Evasion_Script_Proxy_Exec_Hunt.kql
+  source: lolbin_evasion/LOLBin_Evasion_Script_Proxy_Exec_Hunt.kql
+- copy: lolbin_evasion/Ingress_Tool_Transfer/LOLBin_Evasion_Ingress_Tool_Transfer_Hunt.kql
+  source: lolbin_evasion/LOLBin_Evasion_Ingress_Tool_Transfer_Hunt.kql
+- copy: lolbin_evasion/Ransomware_Defense_Evasion/LOLBin_Evasion_Ransomware_Defense_Evasion_Hunt.kql
+  source: lolbin_evasion/LOLBin_Evasion_Ransomware_Defense_Evasion_Hunt.kql
